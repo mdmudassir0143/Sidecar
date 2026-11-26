@@ -3,6 +3,7 @@ import type { InputKind, ScreenModel } from '@sidecar/shared'
 import { connect } from './net/socket'
 import { LensDriver } from './lens/driver'
 import { eventToInput } from './lens/input'
+import { BrowserMic } from './net/browserMic'
 
 const SERVER = (import.meta.env.VITE_SERVER as string | undefined) ?? 'ws://localhost:8787/ws'
 
@@ -39,14 +40,22 @@ if (bridge) {
 
 // Keyboard: desktop demo and development without glasses.
 const keys: Record<string, InputKind> = { Enter: 'tap', Backspace: 'double', ArrowUp: 'up', ArrowDown: 'down' }
+// Without glasses, Space is push-to-talk through the browser mic.
+const mic = bridge ? null : new BrowserMic(buf => sock.send(buf))
 window.addEventListener('keydown', e => {
   if (e.repeat) return
-  if (e.key === ' ') sock.send({ t: 'input', input: 'hold_start', source: 'mirror' })
+  if (e.key === ' ') {
+    sock.send({ t: 'input', input: 'hold_start', source: 'mirror' })
+    void mic?.start().catch(err => console.error('[mic]', err))
+  }
   else if (keys[e.key]) sock.send({ t: 'input', input: keys[e.key], source: 'mirror' })
   else return
   e.preventDefault()
 })
 window.addEventListener('keyup', e => {
-  if (e.key === ' ') sock.send({ t: 'input', input: 'hold_end', source: 'mirror' })
+  if (e.key === ' ') {
+    mic?.stop()
+    sock.send({ t: 'input', input: 'hold_end', source: 'mirror' })
+  }
 })
 void latest

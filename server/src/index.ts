@@ -8,6 +8,8 @@ import { FakeGateway } from './bybit/fake'
 import { PriceBook, startFeed } from './market'
 import { Orders } from './orders'
 import { Session } from './session'
+import { wireVoice } from './voice/capture'
+import { transcribe } from './stt/whisper'
 
 const config = loadConfig(process.env)
 const store = new Store(config.dbPath)
@@ -40,6 +42,11 @@ if (config.paper) {
 const book = new PriceBook()
 const orders = new Orders({ gw, book, store, clock, config, isLocked: () => false })
 const session = new Session({ gw, book, store, clock, orders })
+
+wireVoice(session, {
+  transcribe: wav => transcribe(wav, config),
+  onUtterance: async u => session.show({ v: 'message', text: `Heard: ${u.text}` }),
+})
 
 startFeed(gw, book, () => [...config.symbols, ...session.positions.map(p => p.symbol)], clock)
 await session.refreshPositions()
