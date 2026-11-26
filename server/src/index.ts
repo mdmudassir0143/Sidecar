@@ -1,4 +1,6 @@
 import 'dotenv/config'
+
+process.on('unhandledRejection', e => console.error('[unhandled]', e))
 import { loadConfig } from './config'
 import { Store } from './store'
 import { buildHttp } from './http'
@@ -56,6 +58,7 @@ const session = new Session({ gw, book, store, clock, orders })
 const rules = new Rules({ store, book, clock })
 const decisions = new Decisions({ store, orders, clock, timeoutMs: 10_000 })
 wireHandoff(session, { rules, decisions, orders, gw })
+decisions.recover() // re-arm or expire decisions left open by a restart
 
 wireVoice(session, {
   transcribe: wav => transcribe(wav, config),
@@ -69,7 +72,7 @@ wireVoice(session, {
 
 void warmUp(config).then(ok => console.log(ok ? `Ollama ${config.ollamaModel} ready` : 'Ollama not reachable: voice uses the grammar only'))
 
-startFeed(gw, book, () => [...config.symbols, ...session.positions.map(p => p.symbol)], clock)
+startFeed(gw, book, () => [...config.symbols, ...session.positions.map(p => p.symbol), ...rules.symbols()], clock)
 await session.refreshPositions()
 session.start()
 
@@ -82,5 +85,5 @@ session.mirrorExtra = () => ({ connected: { bybit: true, telegram: telegram?.con
 wireTilt(session, tilt, orders)
 
 const app = await buildHttp({ config, onClient: c => session.attach(c), routes: a => tiltRoutes(a, tilt, () => session.pushMirror()) })
-await app.listen({ port: config.port, host: '0.0.0.0' })
+await app.listen({ port: config.port, host: config.host })
 console.log(`Sidecar server on http://localhost:${config.port} (${config.paper ? 'paper' : 'Bybit testnet'})`)

@@ -51,6 +51,11 @@ export class Rules {
     return { until, armed: this.d.store.activeRules(now).length }
   }
 
+  /** Symbols that active rules watch: they must be in the price feed even without a position. */
+  symbols(): string[] {
+    return [...new Set(this.d.store.activeRules(this.d.clock()).map(r => r.spec.symbol))]
+  }
+
   /** Re-checks every active rule against fresh prices only (stale prices never fire). */
   evaluate(): void {
     const now = this.d.clock()

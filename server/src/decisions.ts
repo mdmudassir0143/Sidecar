@@ -21,9 +21,27 @@ export class Decisions {
     const now = this.d.clock()
     const dec: Decision = { id: randomUUID(), ruleId: rule.id, order, createdAt: now, deadline: now + this.d.timeoutMs, status: 'open', closedBy: null, note }
     this.d.store.saveDecision(dec)
-    this.timers.set(dec.id, setTimeout(() => void this.close(dec.id, 'timeout', 'timeout'), this.d.timeoutMs))
+    this.arm(dec.id, this.d.timeoutMs)
     this.emit(dec)
     return dec
+  }
+
+  private arm(id: string, ms: number): void {
+    this.timers.set(id, setTimeout(() => {
+      this.close(id, 'timeout', 'timeout').catch(e => console.error('[decision]', (e as Error).message))
+    }, Math.max(0, ms)))
+  }
+
+  /** After a restart: re-arm decisions still in time; expire the ones whose deadline passed while offline. */
+  recover(): void {
+    const now = this.d.clock()
+    for (const d of this.d.store.openDecisions()) {
+      if (d.deadline > now) {
+        this.arm(d.id, d.deadline - now)
+      } else if (this.d.store.closeDecision(d.id, 'skipped', 'timeout', 'Expired: the server was offline at the deadline')) {
+        this.emit(this.d.store.getDecision(d.id)!)
+      }
+    }
   }
 
   /** First answer wins. Returns false if the decision was already closed. */
@@ -52,7 +70,12 @@ export class Decisions {
       this.emit(dec)
       return true
     }
-    const result = await this.d.orders.send(dec.order)
+    let result: SendResult
+    try {
+      result = await this.d.orders.send(dec.order)
+    } catch (e) {
+      result = { ok: false, orderId: null, error: (e as Error).message || 'send failed', label: dec.order.label, order: dec.order }
+    }
     if (!result.ok) {
       dec = { ...dec, status: 'failed', note: result.error ?? 'rejected' }
       this.d.store.saveDecision(dec)

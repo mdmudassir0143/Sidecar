@@ -37,8 +37,10 @@ export class FakeGateway implements BybitGateway {
     const f = this.fail()
     if (f) return f
     if (this.failSymbols.has(o.symbol)) return { ok: false, orderId: null, error: `rejected ${o.symbol}` }
-    this.placed.push({ ...o })
     const p = this.positionsList.find(x => x.symbol === o.symbol)
+    // Like Bybit: reduce-only may only shrink an existing position on the opposite side.
+    if (o.reduceOnly && (!p || p.side === o.side)) return { ok: false, orderId: null, error: 'reduce-only order would not reduce a position' }
+    this.placed.push({ ...o })
     const signed = o.side === 'Buy' ? o.qty : -o.qty
     if (!p) {
       if (!o.reduceOnly) this.positionsList.push({ symbol: o.symbol, side: o.side, size: o.qty, avgPrice: 0, markPrice: 0, unrealisedPnl: 0, stopLoss: null, liqPrice: null })

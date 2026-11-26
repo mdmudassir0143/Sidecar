@@ -44,6 +44,8 @@ npm run simulate      # Even Hub simulator (uses your Mac's mic for push-to-talk
 
 No keys yet? `BYBIT_MODE=paper npm run dev:server` keeps a pretend account in memory with live testnet prices.
 
+The server listens on `127.0.0.1` only and accepts the Sidecar app's origin. To reach it from another device (real glasses over the LAN), set `HOST=0.0.0.0` **and** `SIDECAR_TOKEN=<secret>` in `server/.env`, and give the app the same value as `VITE_SIDECAR_TOKEN` (plus `VITE_SERVER=ws://<mac-ip>:8787/ws`).
+
 Without the simulator, open `http://localhost:5173` in a browser: the on-screen buttons or keys (`Enter` tap, `↑`/`↓` swipe, `Backspace` double tap, hold `Space` to talk) drive the same lens.
 
 Scripted demo (spoken by macOS `say`, as in the video): `cd server && npx tsx scripts/demo.ts`.

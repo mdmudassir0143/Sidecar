@@ -125,7 +125,7 @@ export type InputKind = 'tap' | 'double' | 'up' | 'down' | 'hold_start' | 'hold_
 export type InputSource = 'glasses_l' | 'glasses_r' | 'ring' | 'mirror' | 'unknown'
 export type ClientMsg =
   | { t: 'hello'; client: 'lens' | 'mirror' }
-  | { t: 'input'; input: InputKind; source: InputSource; index?: number }
+  | { t: 'input'; input: InputKind; source: InputSource; index?: number; seq?: number }
 
 export interface MirrorData {
   positions: Position[]
@@ -138,7 +138,7 @@ export interface MirrorData {
 }
 
 export type ServerMsg =
-  | { t: 'screen'; screen: ScreenModel }
+  | { t: 'screen'; screen: ScreenModel; seq: number }
   | { t: 'mirror'; data: MirrorData }
   | { t: 'mic'; on: boolean }
 // PCM travels as binary WS frames between hold_start and hold_end.
@@ -150,6 +150,7 @@ const clientMsgSchema = z.discriminatedUnion('t', [
     input: z.enum(['tap', 'double', 'up', 'down', 'hold_start', 'hold_end']),
     source: z.enum(['glasses_l', 'glasses_r', 'ring', 'mirror', 'unknown']),
     index: z.number().int().min(0).optional(),
+    seq: z.number().int().min(0).optional(),
   }),
 ])
 

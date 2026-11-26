@@ -83,8 +83,17 @@ export class Orders {
   }
 
   /** Sends now. Reduce-only orders are re-checked against the live position first. */
+  /** Sends now. Reduce-only orders are re-checked against the live position first. Never throws. */
   async send(order: PendingOrder): Promise<SendResult> {
-    const { gw, store, clock } = this.d
+    try {
+      return await this.sendUnsafe(order)
+    } catch (e) {
+      return this.finish(order, { ok: false, orderId: null, error: (e as Error).message || 'Exchange request failed' })
+    }
+  }
+
+  private async sendUnsafe(order: PendingOrder): Promise<SendResult> {
+    const { gw, clock } = this.d
     let o = order
     let r: PlaceResult
     let realised: number | undefined
@@ -95,10 +104,9 @@ export class Orders {
     } else {
       if (o.reduceOnly) {
         const pos = (await gw.positions()).find(p => p.symbol === o.symbol)
-        if (!pos) {
-          r = { ok: false, orderId: null, error: `${coin(o.symbol)} position already closed` }
-          return this.finish(o, r)
-        }
+        if (!pos) return this.finish(o, { ok: false, orderId: null, error: `${coin(o.symbol)} position already closed` })
+        // A reduce-only order must be on the opposite side of the position it was made for.
+        if (pos.side === o.side) return this.finish(o, { ok: false, orderId: null, error: `${coin(o.symbol)} position changed side since the card. Nothing was sent.` })
         if (pos.size < o.qty) o = { ...o, qty: pos.size, label: `${o.side.toUpperCase()} ${fmtQty(pos.size)} ${coin(o.symbol)}` }
         realised = pos.size > 0 ? pos.unrealisedPnl * (o.qty / pos.size) : undefined
       } else {
@@ -122,7 +130,9 @@ export class Orders {
     const timer = setTimeout(() => {
       if (!live) return
       live = false
-      void fn()
+      Promise.resolve()
+        .then(fn)
+        .catch(e => console.error('[grace]', (e as Error).message))
     }, ms)
     return {
       endsAt: this.d.clock() + ms,

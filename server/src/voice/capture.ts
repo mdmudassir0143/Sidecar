@@ -31,6 +31,7 @@ export function wireVoice(session: Session, d: VoiceDeps): void {
 
   session.onHold = phase => {
     if (phase === 'start') {
+      if (session.view.v === 'grace') return // the cancel tap must stay reachable
       chunks = []
       bytes = 0
       session.setChain('hear')

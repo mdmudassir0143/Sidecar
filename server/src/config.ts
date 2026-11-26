@@ -8,6 +8,10 @@ export interface Config {
   bybitSecret: string
   telegramToken: string | null
   port: number
+  /** Interface to listen on. Default 127.0.0.1: only this machine can reach the server. */
+  host: string
+  /** Optional shared secret (SIDECAR_TOKEN) required on every request when set, e.g. when listening on the LAN. */
+  token: string | null
   appOrigin: string
   whisperBin: string
   whisperModel: string
@@ -33,6 +37,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     bybitSecret: paper ? '' : required(env, 'BYBIT_SECRET'),
     telegramToken: env.TELEGRAM_BOT_TOKEN?.trim() || null,
     port: Number(env.PORT ?? 8787),
+    host: env.HOST ?? '127.0.0.1',
+    token: env.SIDECAR_TOKEN?.trim() || null,
     appOrigin: env.APP_ORIGIN ?? 'http://localhost:5173',
     whisperBin: env.WHISPER_BIN ?? 'whisper-cli',
     whisperModel: env.WHISPER_MODEL ?? join(homedir(), '.cache/whisper-cpp/ggml-small.en.bin'),

@@ -40,12 +40,28 @@ export function statusText(
   return lines.join('\n')
 }
 
-export type Callback = { kind: 'decision'; id: string; action: 'do' | 'skip' } | { kind: 'flatten' }
+export type Callback = { kind: 'decision'; id: string; action: 'do' | 'skip' } | { kind: 'flatten'; issuedAt: number } | { kind: 'flatten_cancel' }
+
+const FLATTEN_BUTTON_MS = 60_000
+
+/** Flatten buttons carry their issue time: they expire after a minute and work once. */
+export function flattenButton(now: number): string {
+  return `p:go:${now.toString(36)}`
+}
+
+export function flattenButtonValid(data: string, now: number, used: Set<string>): boolean {
+  const cb = parseCallback(data)
+  if (cb?.kind !== 'flatten' || used.has(data) || now - cb.issuedAt > FLATTEN_BUTTON_MS || cb.issuedAt > now) return false
+  used.add(data)
+  return true
+}
 
 export function parseCallback(data: string): Callback | null {
   const m = data.match(/^d:([\w-]+):(do|skip)$/)
   if (m) return { kind: 'decision', id: m[1], action: m[2] as 'do' | 'skip' }
-  if (data === 'p:go') return { kind: 'flatten' }
+  const f = data.match(/^p:go:([0-9a-z]+)$/)
+  if (f) return { kind: 'flatten', issuedAt: parseInt(f[1], 36) }
+  if (data === 'p:x') return { kind: 'flatten_cancel' }
   return null
 }
 
@@ -61,7 +77,7 @@ export function pairChat(store: Store, chatId: number): boolean {
 
 export interface PanicLike {
   preview(): Promise<{ count: number; pnl: number }>
-  runWithGrace(origin: 'telegram'): Promise<string>
+  runWithGrace(origin: 'telegram'): { cancel(): boolean; done: Promise<string | null> }
 }
 
 export interface TelegramDeps {
@@ -89,6 +105,8 @@ export function startTelegram(d: TelegramDeps): TelegramHandle {
     return c ? Number(c) : null
   }
   const messageIds = new Map<string, number>() // decision id → telegram message id
+  const usedButtons = new Set<string>()
+  let flattenRun: { cancel(): boolean; done: Promise<string | null> } | null = null
   let running = false
 
   const send = async (text: string, extra?: Parameters<typeof bot.api.sendMessage>[2]) => {
@@ -132,7 +150,7 @@ export function startTelegram(d: TelegramDeps): TelegramHandle {
     if (p.count === 0) return ctx.reply('No open positions.')
     await ctx.reply(
       `Flatten all? ${p.count} position${p.count === 1 ? '' : 's'}, ${fmtUsd(p.pnl)} (testnet).\nNothing is sent until you press the button.`,
-      { reply_markup: new InlineKeyboard().text('Flatten all', 'p:go') },
+      { reply_markup: new InlineKeyboard().text('Flatten all', flattenButton(Date.now())) },
     )
   })
 
@@ -145,9 +163,27 @@ export function startTelegram(d: TelegramDeps): TelegramHandle {
       return
     }
     if (!d.panic) return ctx.answerCallbackQuery({ text: 'Flatten is not available.' })
+    if (cb.kind === 'flatten_cancel') {
+      const cancelled = flattenRun?.cancel() ?? false
+      flattenRun = null
+      await ctx.answerCallbackQuery({ text: cancelled ? 'Cancelled' : 'Too late to cancel' })
+      if (cancelled) await ctx.editMessageText('Flatten cancelled. Nothing was sent.').catch(() => {})
+      return
+    }
+    if (flattenRun || !flattenButtonValid(ctx.callbackQuery.data, Date.now(), usedButtons)) {
+      await ctx.answerCallbackQuery({ text: flattenRun ? 'A flatten is already running' : 'This button expired. Send /flatten again.' })
+      await ctx.editMessageReplyMarkup({ reply_markup: undefined }).catch(() => {})
+      return
+    }
     await ctx.answerCallbackQuery({ text: 'Flattening in 3 s' })
-    await ctx.editMessageReplyMarkup({ reply_markup: undefined }).catch(() => {})
-    await send(await d.panic.runWithGrace('telegram'))
+    await ctx.editMessageText('Flattening all positions in 3 s (testnet).', { reply_markup: new InlineKeyboard().text('Cancel', 'p:x') }).catch(() => {})
+    const run = d.panic.runWithGrace('telegram')
+    flattenRun = run
+    // Not awaited: decision buttons must keep working during the grace window.
+    void run.done.then(async summary => {
+      if (flattenRun === run) flattenRun = null
+      if (summary) await send(summary)
+    })
   })
 
   d.decisions.onChange(async (dec, res) => {

@@ -7,8 +7,12 @@ import { BrowserMic } from './net/browserMic'
 import { mountCompanion } from './companion/companion'
 import './companion/companion.css'
 
-const WS = (import.meta.env.VITE_SERVER as string | undefined) ?? 'ws://localhost:8787/ws'
-const HTTP = WS.replace(/^ws/, 'http').replace(/\/ws$/, '')
+const BASE = (import.meta.env.VITE_SERVER as string | undefined) ?? 'ws://localhost:8787/ws'
+const TOKEN = (import.meta.env.VITE_SIDECAR_TOKEN as string | undefined) ?? ''
+const WS = TOKEN ? `${BASE}?token=${encodeURIComponent(TOKEN)}` : BASE
+const HTTP = BASE.replace(/^ws/, 'http').replace(/\/ws$/, '')
+// Every gesture carries the number of the card it was made on, so a stale tap is dropped by the server.
+let seq: number | undefined
 
 const timeout = (ms: number) => new Promise<null>(r => setTimeout(() => r(null), ms))
 const bridge: EvenAppBridge | null = await Promise.race([waitForEvenAppBridge(), timeout(1500)])
@@ -16,7 +20,7 @@ const lens = bridge ? new LensDriver(bridge) : null
 
 // Without glasses, the browser mic is push-to-talk.
 const mic = bridge ? null : new BrowserMic(buf => sock.send(buf))
-const send = (input: InputKind) => sock.send({ t: 'input', input, source: 'mirror' })
+const send = (input: InputKind) => sock.send({ t: 'input', input, source: 'mirror', seq })
 const holdStart = () => {
   send('hold_start')
   void mic?.start().catch(err => console.error('[mic]', err))
@@ -32,7 +36,7 @@ const ui = mountCompanion(document.getElementById('app')!, {
   holdStart,
   holdEnd,
   unlock: async word => {
-    const r = await fetch(`${HTTP}/tilt/unlock`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ confirm: word }) })
+    const r = await fetch(`${HTTP}/tilt/unlock`, { method: 'POST', headers: { 'content-type': 'application/json', ...(TOKEN ? { 'x-sidecar-token': TOKEN } : {}) }, body: JSON.stringify({ confirm: word }) })
     return r.ok ? null : ((await r.json()) as { error: string }).error
   },
 })
@@ -42,6 +46,7 @@ const sock = connect(WS, {
   onStatus: up => ui.setLive(up),
   onMsg: m => {
     if (m.t === 'screen') {
+      seq = m.seq
       lens?.apply(m.screen)
       ui.onScreen(m.screen)
     } else if (m.t === 'mirror') {
@@ -60,7 +65,7 @@ if (bridge) {
       return
     }
     const msg = eventToInput(event)
-    if (msg) sock.send(msg)
+    if (msg) sock.send({ ...msg, seq })
   })
 }
 

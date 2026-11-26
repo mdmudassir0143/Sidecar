@@ -30,8 +30,9 @@ describe('parseCallback', () => {
     expect(parseCallback('d:abc:skip')).toEqual({ kind: 'decision', id: 'abc', action: 'skip' })
     expect(parseCallback('d:abc:do')).toEqual({ kind: 'decision', id: 'abc', action: 'do' })
   })
-  it('reads the flatten button', () => {
-    expect(parseCallback('p:go')).toEqual({ kind: 'flatten' })
+  it('reads the flatten button with its issue time', () => {
+    expect(parseCallback('p:go:lfls')).toEqual({ kind: 'flatten', issuedAt: parseInt('lfls', 36) })
+    expect(parseCallback('p:go')).toBeNull()
   })
   it('rejects junk', () => {
     expect(parseCallback('d:abc')).toBeNull()

@@ -23,6 +23,8 @@ export class Session {
   view: View = { v: 'desk', index: 0 }
   positions: Position[] = []
   chain: ChainStep = 'idle'
+  /** Increments whenever a new card is shown; inputs echo it so a tap never lands on a card the user didn't see. */
+  seq = 0
   /** Extension points used by later modules. */
   handlers: Partial<Record<View['v'], ViewHandler>> = {}
   onHold?: (phase: 'start' | 'end') => void
@@ -58,12 +60,12 @@ export class Session {
   attach(c: Client): void {
     c.onHello(() => {
       this.clients.add(c)
-      c.send({ t: 'screen', screen: this.screen() })
+      c.send({ t: 'screen', screen: this.screen(), seq: this.seq })
       c.send({ t: 'mirror', data: this.mirror() })
     })
     c.onInput(i => {
       if (i.input === 'hold_start') this.holder = c
-      void this.input(i.input, i.index)
+      void this.input(i.input, i.index, i.seq)
     })
     // Only the client holding push-to-talk may feed audio (the glasses mic must not mix into a phone/desktop hold).
     c.onPcm(b => {
@@ -121,7 +123,7 @@ export class Session {
 
   render(): void {
     this.lastRender = this.d.clock()
-    this.broadcast({ t: 'screen', screen: this.screen() })
+    this.broadcast({ t: 'screen', screen: this.screen(), seq: this.seq })
     this.pushMirror()
   }
 
@@ -132,6 +134,7 @@ export class Session {
     if (this.ticker) clearInterval(this.ticker)
     this.ticker = null
     this.view = v
+    this.seq++
     if (v.v === 'result' || v.v === 'message') {
       this.autoReturn = setTimeout(() => {
         if (this.view === v) this.toDesk()
@@ -161,10 +164,21 @@ export class Session {
   }
 
   exitLens(): void {
-    this.broadcast({ t: 'screen', screen: { layout: 'exit', boxes: [] } }, 'lens')
+    this.broadcast({ t: 'screen', screen: { layout: 'exit', boxes: [] }, seq: this.seq }, 'lens')
   }
 
-  async input(i: InputKind, index?: number): Promise<void> {
+  async input(i: InputKind, index?: number, seq?: number): Promise<void> {
+    try {
+      await this.inputUnsafe(i, index, seq)
+    } catch (e) {
+      console.error('[input]', (e as Error).message)
+      this.show({ v: 'message', text: `Something went wrong: ${(e as Error).message}`.slice(0, 200) })
+    }
+  }
+
+  private async inputUnsafe(i: InputKind, index?: number, seq?: number): Promise<void> {
+    // A gesture made on an older card is dropped (holding to talk is never stale).
+    if (seq !== undefined && seq !== this.seq && i !== 'hold_start' && i !== 'hold_end') return
     if (i === 'hold_start' || i === 'hold_end') {
       this.onHold?.(i === 'hold_start' ? 'start' : 'end')
       return
@@ -204,11 +218,7 @@ export class Session {
         if (i === 'up' || i === 'down') return this.toDesk()
         return
       case 'grace':
-        if (i === 'tap' && this.grace?.cancel()) {
-          this.grace = null
-          this.setChain('idle')
-          return this.show({ v: 'message', text: 'Cancelled. Nothing was sent.' })
-        }
+        if (i === 'tap') this.cancelGrace()
         return
       case 'result':
       case 'message':
@@ -232,7 +242,17 @@ export class Session {
     this.show({ v: 'confirm', order: { ...r.order, draft } })
   }
 
+  /** Cancels a pending grace window. True if something was cancelled (nothing was sent). */
+  cancelGrace(): boolean {
+    if (!this.grace?.cancel()) return false
+    this.grace = null
+    this.setChain('idle')
+    this.show({ v: 'message', text: 'Cancelled. Nothing was sent.' })
+    return true
+  }
+
   startGrace(order: Extract<View, { v: 'confirm' }>['order']): void {
+    if (this.grace) return // one grace window at a time
     const g = this.d.orders.startGrace(order, res => this.afterSend(res))
     this.grace = g
     this.show({ v: 'grace', order, endsAt: g.endsAt })
@@ -240,6 +260,7 @@ export class Session {
 
   /** Grace window for a non-order action (flatten): `label` is shown, `fn` runs unless the user taps to cancel. */
   startTask(label: string, fn: () => Promise<void>): void {
+    if (this.grace) return // one grace window at a time
     const order = { id: 'task', action: 'market' as const, symbol: '', side: 'Sell' as const, qty: 0, price: null, reduceOnly: true, notionalUsd: 0, label, origin: 'panic' as const, draft: false }
     const g = this.d.orders.grace(async () => {
       this.grace = null

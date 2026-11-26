@@ -24,6 +24,9 @@ export async function routeParse(session: Session, r: ParseResult): Promise<void
     case 'back':
       return session.onBack ? session.onBack() : session.toDesk()
     case 'cancel':
+      if (session.cancelGrace()) return
+      session.setChain('idle')
+      return session.toDesk()
     case 'status':
       session.setChain('idle')
       return session.toDesk()

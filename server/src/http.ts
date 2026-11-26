@@ -23,8 +23,24 @@ export interface HttpDeps {
 
 export async function buildHttp(deps: HttpDeps): Promise<FastifyInstance> {
   const app = Fastify({ logger: false })
-  await app.register(cors, { origin: [deps.config.appOrigin] })
+  const allowed = new Set([deps.config.appOrigin, deps.config.appOrigin.replace('localhost', '127.0.0.1')])
+  await app.register(cors, { origin: [...allowed] })
   await app.register(websocket)
+
+  // Only the Sidecar app (or a local script, which sends no Origin) may talk to the server.
+  app.addHook('onRequest', async (req, reply) => {
+    if (req.url === '/health') return
+    const origin = req.headers.origin
+    if (origin && !allowed.has(origin)) {
+      console.warn(`[http] refused origin ${origin} (allowed: ${[...allowed].join(', ')})`)
+      return reply.code(403).send({ error: 'Origin not allowed' })
+    }
+    const token = deps.config.token
+    if (token) {
+      const given = (req.query as { token?: string } | undefined)?.token ?? req.headers['x-sidecar-token']
+      if (given !== token) return reply.code(401).send({ error: 'Missing or wrong SIDECAR_TOKEN' })
+    }
+  })
 
   app.get('/health', async () => ({ ok: true }))
   deps.routes?.(app)
@@ -46,6 +62,7 @@ export async function buildHttp(deps: HttpDeps): Promise<FastifyInstance> {
     }
     socket.on('message', (data, isBinary) => {
       if (isBinary) {
+        if (client.kind === 'pending') return // nothing counts before hello
         const buf = Buffer.isBuffer(data) ? data : Buffer.from(data as ArrayBuffer)
         pcmCbs.forEach(cb => cb(buf))
         return
@@ -55,7 +72,7 @@ export async function buildHttp(deps: HttpDeps): Promise<FastifyInstance> {
       if (msg.t === 'hello') {
         client.kind = msg.client
         helloCbs.forEach(cb => cb(msg.client))
-      } else {
+      } else if (client.kind !== 'pending') {
         inputCbs.forEach(cb => cb(msg))
       }
     })

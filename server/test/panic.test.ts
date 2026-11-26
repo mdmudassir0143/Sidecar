@@ -102,9 +102,9 @@ describe('Panic on the lens', () => {
   })
   it('runWithGrace (Telegram) waits 3 s and returns a summary', async () => {
     const { panic, gw } = await setup()
-    const done = panic.runWithGrace('telegram')
+    const run = panic.runWithGrace('telegram')
     await vi.advanceTimersByTimeAsync(3000)
-    expect(await done).toBe('Flattened 3 of 3 positions (testnet).')
+    expect(await run.done).toBe('Flattened 3 of 3 positions (testnet).')
     expect(gw.placed).toHaveLength(3)
   })
 })

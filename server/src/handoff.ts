@@ -56,8 +56,11 @@ export function wireHandoff(session: Session, d: HandoffDeps): void {
     const s = rules.disarmAll()
     wasAway = false
     const n = s.fired + s.waiting
+    const text = `Welcome back. ${n} rule${n === 1 ? '' : 's'}: ${s.fired} fired, ${s.waiting} disarmed`
+    session.note(text)
+    if (session.isBlocking()) return // never cover a confirm or grace card
     session.setChain('idle')
-    session.show({ v: 'message', text: `Welcome back. ${n} rule${n === 1 ? '' : 's'}: ${s.fired} fired, ${s.waiting} disarmed` })
+    session.show({ v: 'message', text })
   }
 
   rules.onFire((rule, price) => void (async () => {
