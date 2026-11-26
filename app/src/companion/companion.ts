@@ -1,5 +1,5 @@
 import { coin, fmtQty, fmtUsd, type ChainStep, type InputKind, type MirrorData, type ScreenModel } from '@sidecar/shared'
-import { renderMirror } from './mirror'
+import { createLens } from './mirror'
 import { clock, ruleStatus, ruleText } from './format'
 
 export interface CompanionHooks {
@@ -36,9 +36,7 @@ export function mountCompanion(root: HTMLElement, hooks: CompanionHooks) {
     </header>
     <main class="grid">
       <section class="deck" aria-label="Glasses">
-        <div class="lens" data-lens-frame>
-          <div class="lens-inner" data-lens role="img" aria-label="What the glasses show"></div>
-        </div>
+        <div data-lens-slot></div>
         <ol class="chain" data-chain aria-label="Order progress"></ol>
         <div class="controls" data-controls hidden>
           <button type="button" data-in="up">Swipe up</button>
@@ -58,12 +56,9 @@ export function mountCompanion(root: HTMLElement, hooks: CompanionHooks) {
     </main>`
 
   const $ = (sel: string) => root.querySelector(sel) as HTMLElement
-  const lens = $('[data-lens]')
-  const frame = $('[data-lens-frame]')
+  const lens = createLens()
+  $('[data-lens-slot]').append(lens.frame)
   const chain = $('[data-chain]')
-
-  // Lens scale: draw in G2 pixels (576×288), scale to the frame.
-  new ResizeObserver(() => lens.style.setProperty('--k', String(frame.clientWidth / 576))).observe(frame)
 
   STEPS.forEach((s, i) => {
     const li = el('li', 'node')
@@ -150,7 +145,7 @@ export function mountCompanion(root: HTMLElement, hooks: CompanionHooks) {
     },
     onScreen(s: ScreenModel) {
       if (s.layout === 'exit') return
-      renderMirror(lens, s)
+      lens.show(s)
     },
     onMirror(d: MirrorData) {
       const now = Date.now()

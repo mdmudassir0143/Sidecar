@@ -1,0 +1,41 @@
+import type { Decision, PendingOrder, RenderCtx, View } from '@sidecar/shared'
+
+// Fixed moments of the story, drawn by the same renderScreen the glasses use.
+const now = Date.UTC(2026, 10, 28, 14, 2)
+const eth = { symbol: 'ETHUSDT', side: 'Buy' as const, size: 0.5, avgPrice: 3150, markPrice: 3182.4, unrealisedPnl: 16.2, stopLoss: null, liqPrice: 2520 }
+const ctx: RenderCtx = { now, positions: [eth], prices: { ETHUSDT: 3182.4 }, away: { until: now + 47 * 60_000, armed: 1 }, testnet: true }
+
+const close: PendingOrder = { id: 'o', action: 'market', symbol: 'ETHUSDT', side: 'Sell', qty: 0.5, price: null, reduceOnly: true, notionalUsd: 1549, label: 'SELL 0.5 ETH', origin: 'rule', draft: false }
+const decision: Decision = { id: 'd', ruleId: 'r', order: close, createdAt: now - 2000, deadline: now + 8000, status: 'open', closedBy: null, note: 'ETH below 3,100.0, now 3,098.0' }
+
+export interface Frame { view: View; ctx: RenderCtx }
+export interface Step { title: string; said: string | null; body: string; frame: Frame }
+
+export const hero: Frame = { view: { v: 'desk', index: 0 }, ctx }
+
+export const steps: Step[] = [
+  {
+    title: 'Step away',
+    said: 'Away 1 hour, close ETH below 3,100.',
+    body: 'Say it as you leave your desk and tap once to arm it. The rule runs on your server, not on your phone, so it keeps working when the app is closed.',
+    frame: { view: { v: 'handoff_review', minutes: 60, rules: [{ kind: 'close_below', symbol: 'ETHUSDT', price: 3100 }] }, ctx: { ...ctx, away: null } },
+  },
+  {
+    title: 'It fires',
+    said: null,
+    body: 'ETH dips to 3,098 while you walk. The glasses and Telegram ask at the same time. If you don’t answer in 10 seconds, it does what you said it should.',
+    frame: { view: { v: 'decision', decision, queued: 0 }, ctx },
+  },
+  {
+    title: 'One tap',
+    said: null,
+    body: 'A tap on the temple or the ring sends a real market order to Bybit testnet. The order id on the lens matches the one in your Bybit history.',
+    frame: { view: { v: 'result', ok: true, title: 'Filled', detail: 'SELL 0.5 ETH\norder 7d2f91ac' }, ctx },
+  },
+  {
+    title: 'Tilt lock',
+    said: 'Come on, come on, double it, buy two ETH!',
+    body: 'Fast, loud, heated speech and revenge-sized orders raise a tilt score. At 70, new positions pause for 10 minutes. Closing and reducing still work.',
+    frame: { view: { v: 'tilt', until: now + 598_000 }, ctx },
+  },
+]

@@ -24,3 +24,16 @@ export function mirrorHtml(s: ScreenModel): string {
 export function renderMirror(el: HTMLElement, s: ScreenModel): void {
   el.innerHTML = mirrorHtml(s)
 }
+
+/** A scaled lens: draws in G2 pixels (576×288) and fits its frame's width. */
+export function createLens(label = 'What the glasses show'): { frame: HTMLElement; show(s: ScreenModel): void } {
+  const frame = document.createElement('div')
+  frame.className = 'lens'
+  const inner = document.createElement('div')
+  inner.className = 'lens-inner'
+  inner.setAttribute('role', 'img')
+  inner.setAttribute('aria-label', label)
+  frame.append(inner)
+  new ResizeObserver(() => inner.style.setProperty('--k', String(frame.clientWidth / 576))).observe(frame)
+  return { frame, show: s => renderMirror(inner, s) }
+}

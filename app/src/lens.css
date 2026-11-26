@@ -1,0 +1,38 @@
+/* Shared tokens, fonts and the lens mirror (the one glowing element). */
+@import '@fontsource/instrument-sans/400.css';
+@import '@fontsource/instrument-sans/600.css';
+
+:root {
+  --pine: #0f2a20;
+  --canopy: #17392c;
+  --phosphor: #9bea8f;
+  --mist: #eef2ec;
+  --ink: #0c1a14;
+  --flare: #f07a4a;
+  --ink-soft: rgba(12, 26, 20, 0.62);
+  --hair: rgba(12, 26, 20, 0.12);
+  --on-pine-soft: rgba(238, 242, 236, 0.62);
+  --glass: #020703;
+  --r-control: 6px;
+  --r-panel: 16px;
+  --r-outer: 28px;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+.lens { aspect-ratio: 2 / 1; background: var(--glass); border-radius: var(--r-panel); overflow: hidden; position: relative; }
+.lens-inner {
+  --k: 1;
+  position: absolute; left: 0; top: 0; width: 576px; height: 288px;
+  transform: scale(var(--k)); transform-origin: 0 0;
+  color: var(--phosphor);
+  font: 400 18px/1.5 'Instrument Sans', system-ui, sans-serif;
+  font-variant-numeric: normal;
+  text-shadow: 0 0 4px rgba(155, 234, 143, 0.35);
+}
+.lens-inner .box { position: absolute; border-style: solid; border-color: rgba(155, 234, 143, max(0.35, var(--edge))); overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
+.lens-inner ul { list-style: none; margin: 0; padding: 0; }
+.lens-inner li { padding: 3px 10px; margin-bottom: 4px; border: 1px solid transparent; border-radius: 8px; opacity: 0.7; }
+.lens-inner li.sel { border-color: var(--phosphor); opacity: 1; }
+
