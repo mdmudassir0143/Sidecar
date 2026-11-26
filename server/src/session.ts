@@ -38,6 +38,7 @@ export class Session {
   onIdle?: () => void
 
   private clients = new Set<Client>()
+  private holder: Client | null = null
   private grace: { cancel(): boolean } | null = null
   private autoReturn: ReturnType<typeof setTimeout> | null = null
   private ticker: ReturnType<typeof setInterval> | null = null
@@ -60,13 +61,24 @@ export class Session {
       c.send({ t: 'screen', screen: this.screen() })
       c.send({ t: 'mirror', data: this.mirror() })
     })
-    c.onInput(i => void this.input(i.input, i.index))
-    c.onPcm(b => this.onPcm?.(b))
+    c.onInput(i => {
+      if (i.input === 'hold_start') this.holder = c
+      void this.input(i.input, i.index)
+    })
+    // Only the client holding push-to-talk may feed audio (the glasses mic must not mix into a phone/desktop hold).
+    c.onPcm(b => {
+      if (this.holder === c) this.onPcm?.(b)
+    })
     c.onClose(() => this.clients.delete(c))
   }
 
   broadcast(m: ServerMsg, only?: 'lens' | 'mirror'): void {
     for (const c of this.clients) if (!only || c.kind === only) c.send(m)
+  }
+
+  /** Sends to the client currently holding push-to-talk. */
+  toHolder(m: ServerMsg): void {
+    this.holder?.send(m)
   }
 
   async refreshPositions(): Promise<void> {

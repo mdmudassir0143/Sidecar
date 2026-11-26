@@ -21,6 +21,13 @@ export function isJunk(text: string): boolean {
   return HALLUCINATIONS.has(plain)
 }
 
+// Biases recognition toward the command vocabulary (coin names, verbs, numbers).
+const PROMPT = 'Trading commands: buy, sell, long, short, trim, close, flatten everything, stop at, break even, away one hour, below, above, take half. Ethereum, ETH, Bitcoin, BTC, Solana, SOL.'
+
+export function whisperArgs(model: string, input: string, out: string): string[] {
+  return ['-m', model, '-f', input, '-oj', '-of', out, '-np', '-l', 'en', '--prompt', PROMPT]
+}
+
 /** Runs whisper.cpp on a WAV buffer. Temp files are always removed. */
 export async function transcribe(wav: Buffer, cfg: Pick<Config, 'whisperBin' | 'whisperModel'>): Promise<Transcript> {
   const dir = await mkdtemp(join(tmpdir(), 'sidecar-stt-'))
@@ -28,7 +35,7 @@ export async function transcribe(wav: Buffer, cfg: Pick<Config, 'whisperBin' | '
     const input = join(dir, 'in.wav')
     const out = join(dir, 'out')
     await writeFile(input, wav)
-    await run(cfg.whisperBin, ['-m', cfg.whisperModel, '-f', input, '-oj', '-of', out, '-np', '-l', 'en'], { timeout: 20_000 })
+    await run(cfg.whisperBin, whisperArgs(cfg.whisperModel, input, out), { timeout: 20_000 })
     const json = JSON.parse(await readFile(`${out}.json`, 'utf8')) as { transcription?: { text: string }[] }
     const text = (json.transcription ?? []).map(s => s.text).join(' ').replace(/\s+/g, ' ').trim()
     return { text, durationSec: wavDuration(wav), words: text ? text.split(' ').length : 0 }

@@ -67,6 +67,9 @@ describe('matchGrammar', () => {
     expect(matchGrammar(normalize('going away for an hour and close btc above 70000'))).toMatchObject({ kind: 'handoff', minutes: 60, rules: [{ kind: 'close_above', symbol: 'BTCUSDT', price: 70000 }] })
     expect(matchGrammar(normalize('away 30 minutes, alert me when eth hits 3000'))).toMatchObject({ kind: 'handoff', minutes: 30, rules: [{ kind: 'alert_at', symbol: 'ETHUSDT', price: 3000 }] })
   })
+  it('joins comma fragments that are not new rules (Whisper adds commas)', () => {
+    expect(matchGrammar(normalize('Away one hour, close Ethereum, below, 1678.'))).toEqual({ kind: 'handoff', minutes: 60, rules: [{ kind: 'close_below', symbol: 'ETHUSDT', price: 1678 }] })
+  })
   it('does not match a handoff without rules', () => {
     expect(matchGrammar(normalize('away 1 hour'))).toBeNull()
   })
@@ -102,6 +105,23 @@ describe('parse', () => {
   it('never accepts a flatten drafted by the LLM', async () => {
     const fetch = vi.fn(async () => new Response(JSON.stringify({ message: { content: '{"kind":"flatten"}' } })))
     expect(await parse('get me out of everything somehow', cfg, fetch as unknown as typeof globalThis.fetch)).toMatchObject({ intent: null, source: 'none' })
+  })
+  it('rejects an LLM draft whose coin was never said', async () => {
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ message: { content: '{"kind":"reduce","symbol":"BTC","fraction":1}' } })))
+    expect(await parse('away one hour close the three below 1670', cfg, fetch as unknown as typeof globalThis.fetch)).toMatchObject({ intent: null, source: 'none' })
+  })
+  it('rejects an LLM draft with a number that was never said', async () => {
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ message: { content: '{"kind":"open","symbol":"ETH","side":"Buy","usd":5000}' } })))
+    expect(await parse('please get me some ether exposure', cfg, fetch as unknown as typeof globalThis.fetch)).toMatchObject({ intent: null, source: 'none' })
+  })
+  it('keeps an LLM draft whose coin and numbers were said', async () => {
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ message: { content: '{"kind":"open","symbol":"BTC","side":"Buy","usd":200}' } })))
+    expect(await parse('I want to go long bitcoin with 200 bucks', cfg, fetch as unknown as typeof globalThis.fetch)).toMatchObject({ intent: { kind: 'open', symbol: 'BTCUSDT', usd: 200 }, source: 'llm' })
+  })
+  it('never sends an unparsed handoff to the LLM', async () => {
+    const fetch = vi.fn()
+    expect(await parse('away one hour close the three below 1670', cfg, fetch)).toMatchObject({ intent: null, source: 'none' })
+    expect(fetch).not.toHaveBeenCalled()
   })
   it('returns none when the LLM is unreachable', async () => {
     const fetch = vi.fn(async () => { throw new Error('ECONNREFUSED') })

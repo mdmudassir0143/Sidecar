@@ -91,6 +91,17 @@ describe('Tilt on the lens', () => {
   })
 })
 
+describe('Tilt lock moment', () => {
+  it('shows the tilt card as soon as the lock starts', async () => {
+    const r = rig()
+    const tilt = new Tilt({ clock: r.clock, store: r.store })
+    wireTilt(r.session, tilt, r.orders)
+    for (let i = 0; i < 5; i++) tilt.onUtterance(calm)
+    tilt.onUtterance({ text: 'come on come on double it buy two eth', words: 9, durationSec: 1.8, rms: 0.12 })
+    expect(r.session.view).toEqual({ v: 'tilt', until: 1_000_000 + LOCK_MS })
+  })
+})
+
 describe('POST /tilt/unlock', () => {
   it('requires the typed word and then lifts the lock', async () => {
     vi.useRealTimers() // fastify inject needs real timers

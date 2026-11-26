@@ -39,6 +39,12 @@ describe('routeParse', () => {
     await routeParse(session, { text: 'banana', intent: null, source: 'none' })
     expect(session.view).toEqual({ v: 'message', text: RETRY })
   })
+  it('an unparsed line keeps a tilt card that just appeared', async () => {
+    const { session } = await setup()
+    session.show({ v: 'tilt', until: Date.now() + 600_000 })
+    await routeParse(session, { text: 'come on come on', intent: null, source: 'none' })
+    expect(session.view.v).toBe('tilt')
+  })
   it('cancel and status go back to the desk', async () => {
     const { session } = await setup()
     await routeParse(session, { text: 'cancel', intent: { kind: 'cancel' }, source: 'grammar' })

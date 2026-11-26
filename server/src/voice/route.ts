@@ -6,6 +6,7 @@ import { RETRY } from './capture'
 export async function routeParse(session: Session, r: ParseResult): Promise<void> {
   const i = r.intent
   if (!i) {
+    if (session.view.v === 'tilt') return // the tilt card from this same utterance stays
     session.setChain('idle')
     return session.show({ v: 'message', text: RETRY })
   }

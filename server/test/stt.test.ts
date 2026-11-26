@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { pcmToWav } from '../src/stt/wav'
 import { rms } from '../src/stt/levels'
-import { transcribe, isJunk } from '../src/stt/whisper'
+import { transcribe, isJunk, whisperArgs } from '../src/stt/whisper'
 
 describe('pcmToWav', () => {
   it('writes a 16 kHz mono 16-bit RIFF header', () => {
@@ -28,6 +28,16 @@ describe('rms', () => {
     const b = Buffer.alloc(320)
     for (let i = 0; i < 160; i++) b.writeInt16LE(i % 2 ? 32767 : -32768, i * 2)
     expect(rms(b)).toBeGreaterThan(0.99)
+  })
+})
+
+describe('whisperArgs', () => {
+  it('biases whisper toward trading words with a prompt', () => {
+    const a = whisperArgs('m.bin', 'in.wav', 'out')
+    expect(a.slice(0, 4)).toEqual(['-m', 'm.bin', '-f', 'in.wav'])
+    const prompt = a[a.indexOf('--prompt') + 1]
+    expect(prompt).toContain('Ethereum')
+    expect(prompt).toContain('trim')
   })
 })
 

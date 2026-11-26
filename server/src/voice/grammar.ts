@@ -77,12 +77,19 @@ function matchRule(clause: string): RuleSpec | null {
   return null
 }
 
+const RULE_START = /^(also |please )?(close|exit|flat|take|trim|sell|alert|ping|tell)\b/
+
 function matchHandoff(s: string): Intent | null {
   const m = s.match(re(`^(i m |i am )?(going |stepping )?(away|out|leaving)( for)? (an?|${NUM}) (hours?|minutes?|mins?)\\b(.*)$`))
   if (!m) return null
   const n = m[5] === 'a' || m[5] === 'an' ? 1 : Number(m[6])
   const minutes = /^h/.test(m[7]) ? n * 60 : n
-  const clauses = m[8].split(/ , | and | then /).map(c => c.trim()).filter(c => c && c !== ',')
+  // Whisper scatters commas inside clauses ("close ETH, below, 1678"): a fragment that doesn't start a new rule joins the previous one.
+  const clauses: string[] = []
+  for (const part of m[8].split(/ , | and | then /).map(c => c.replace(/^,\s*|\s*,$/g, '').trim()).filter(c => c && c !== ',')) {
+    if (clauses.length && !RULE_START.test(part)) clauses[clauses.length - 1] += ` ${part}`
+    else clauses.push(part)
+  }
   const rules: RuleSpec[] = []
   for (const c of clauses) {
     const r = matchRule(c.replace(/^,\s*/, ''))

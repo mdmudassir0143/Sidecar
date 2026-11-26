@@ -103,7 +103,10 @@ export function wireTilt(session: Session, tilt: Tilt, orders: Orders): void {
   session.lockedUntil = () => tilt.lockedUntil()
   const prevMirror = session.mirrorExtra
   session.mirrorExtra = () => ({ ...prevMirror(), tilt: tilt.state() })
-  tilt.onLock = () => session.pushMirror()
+  tilt.onLock = until => {
+    session.pushMirror()
+    if (!session.isBlocking()) session.show({ v: 'tilt', until })
+  }
   const prevSent = orders.onSent
   orders.onSent = r => {
     prevSent?.(r)

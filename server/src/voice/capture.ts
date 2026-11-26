@@ -19,7 +19,7 @@ export function wireVoice(session: Session, d: VoiceDeps): void {
   let chunks: Buffer[] | null = null
   let bytes = 0
 
-  const micOff = () => session.broadcast({ t: 'mic', on: false }, 'lens')
+  const micOff = () => session.toHolder({ t: 'mic', on: false })
 
   session.onPcm = b => {
     if (!chunks || bytes >= MAX_PCM_BYTES) return
@@ -34,7 +34,7 @@ export function wireVoice(session: Session, d: VoiceDeps): void {
       chunks = []
       bytes = 0
       session.setChain('hear')
-      session.broadcast({ t: 'mic', on: true }, 'lens')
+      session.toHolder({ t: 'mic', on: true })
       session.show({ v: 'listening', startedAt: Date.now() })
       return
     }

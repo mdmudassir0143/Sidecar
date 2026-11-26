@@ -1,4 +1,4 @@
-import type { ParseResult } from '@sidecar/shared'
+import type { Intent, ParseResult } from '@sidecar/shared'
 import type { Config } from '../config'
 import { isJunk } from '../stt/whisper'
 import { normalize } from './normalize'
@@ -13,6 +13,19 @@ export async function parse(text: string, cfg: Pick<Config, 'ollamaUrl' | 'ollam
   const g = matchGrammar(norm)
   if (g) return { text, intent: g, source: 'grammar' }
   if (norm.split(' ').length < 2) return none
+  if (/^(i m |i am )?(going |stepping )?(away|leaving)\b/.test(norm)) return none // handoffs come from the grammar only
   const d = await llmDraft(text, cfg, fetchFn)
-  return d ? { text, intent: d, source: 'llm' } : none
+  return d && grounded(d, norm) ? { text, intent: d, source: 'llm' } : none
+}
+
+/** An LLM draft may only use a coin and numbers the trader actually said. */
+export function grounded(i: Intent, norm: string): boolean {
+  const tokens = norm.split(' ')
+  const said = new Set(tokens.filter(t => /^\d+(\.\d+)?$/.test(t)).map(Number))
+  if ('symbol' in i && !tokens.includes(i.symbol)) return false
+  for (const n of [('qty' in i ? i.qty : undefined), ('usd' in i ? i.usd : undefined), ('price' in i && typeof i.price === 'number' ? i.price : undefined)]) {
+    if (n !== undefined && !said.has(n)) return false
+  }
+  if (i.kind === 'reduce' && i.fraction !== 1 && !/\b(half|third|quarter|percent)\b/.test(norm)) return false
+  return true
 }
