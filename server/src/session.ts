@@ -30,6 +30,8 @@ export class Session {
   onDouble?: () => void
   /** "I'm back": disarm handoff rules (Task 12). */
   onBack?: () => void
+  /** Tilt lock end time, if locked (Task 15). */
+  lockedUntil?: () => number | null
   away: () => { until: number; armed: number } | null = () => null
   mirrorExtra: () => Partial<MirrorData> = () => ({})
   /** Called whenever a view that may hide a waiting decision closes. */
@@ -209,6 +211,8 @@ export class Session {
     const r = await this.d.orders.prepare(intent, origin, this.positions)
     if ('error' in r) {
       this.setChain('rejected')
+      const until = this.lockedUntil?.()
+      if (until && r.error.startsWith('Tilt lock')) return this.show({ v: 'tilt', until })
       return this.show({ v: 'message', text: r.error })
     }
     this.setChain('confirm')

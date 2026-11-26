@@ -18,6 +18,7 @@ import { Decisions } from './decisions'
 import { wireHandoff } from './handoff'
 import { startTelegram } from './telegram'
 import { Panic, wirePanic } from './panic'
+import { Tilt, wireTilt, tiltRoutes } from './tilt'
 
 const config = loadConfig(process.env)
 const store = new Store(config.dbPath)
@@ -48,7 +49,8 @@ if (config.paper) {
 }
 
 const book = new PriceBook()
-const orders = new Orders({ gw, book, store, clock, config, isLocked: () => false })
+const tilt = new Tilt({ clock, store })
+const orders = new Orders({ gw, book, store, clock, config, isLocked: () => tilt.isLocked() })
 const session = new Session({ gw, book, store, clock, orders })
 
 const rules = new Rules({ store, book, clock })
@@ -58,6 +60,7 @@ wireHandoff(session, { rules, decisions, orders, gw })
 wireVoice(session, {
   transcribe: wav => transcribe(wav, config),
   onUtterance: async u => {
+    tilt.onUtterance(u)
     const r = await parse(u.text, config)
     console.log(`[voice] "${u.text}" -> ${r.source} ${JSON.stringify(r.intent)}`)
     await routeParse(session, r)
@@ -73,10 +76,11 @@ session.start()
 const panic = new Panic({ gw, orders })
 wirePanic(session, panic)
 
-const telegram = config.telegramToken ? startTelegram({ token: config.telegramToken, store, decisions, session, orders, rules, panic }) : null
+const telegram = config.telegramToken ? startTelegram({ token: config.telegramToken, store, decisions, session, orders, rules, panic, tilt: () => tilt.state() }) : null
 if (!telegram) console.log('Telegram off: add TELEGRAM_BOT_TOKEN to server/.env to get rule hits on your phone')
 session.mirrorExtra = () => ({ connected: { bybit: true, telegram: telegram?.connected() ?? false } })
+wireTilt(session, tilt, orders)
 
-const app = await buildHttp({ config, onClient: c => session.attach(c) })
+const app = await buildHttp({ config, onClient: c => session.attach(c), routes: a => tiltRoutes(a, tilt, () => session.pushMirror()) })
 await app.listen({ port: config.port, host: '0.0.0.0' })
 console.log(`Sidecar server on http://localhost:${config.port} (${config.paper ? 'paper' : 'Bybit testnet'})`)

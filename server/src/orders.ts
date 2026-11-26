@@ -7,7 +7,7 @@ import type { Config } from './config'
 
 export const GRACE_MS = 3000
 
-export type SendResult = PlaceResult & { label: string; order: PendingOrder }
+export type SendResult = PlaceResult & { label: string; order: PendingOrder; realised?: number }
 export type Prepared = { order: PendingOrder } | { error: string }
 
 export interface OrdersDeps {
@@ -87,6 +87,7 @@ export class Orders {
     const { gw, store, clock } = this.d
     let o = order
     let r: PlaceResult
+    let realised: number | undefined
     if (o.action === 'transfer') {
       r = await gw.transferFundToUnified(o.qty)
     } else if (o.action === 'stop') {
@@ -99,17 +100,18 @@ export class Orders {
           return this.finish(o, r)
         }
         if (pos.size < o.qty) o = { ...o, qty: pos.size, label: `${o.side.toUpperCase()} ${fmtQty(pos.size)} ${coin(o.symbol)}` }
+        realised = pos.size > 0 ? pos.unrealisedPnl * (o.qty / pos.size) : undefined
       } else {
         this.opens.push(clock())
       }
       r = await gw.placeMarket({ symbol: o.symbol, side: o.side, qty: o.qty, reduceOnly: o.reduceOnly })
     }
-    return this.finish(o, r)
+    return this.finish(o, r, r.ok ? realised : undefined)
   }
 
-  private finish(o: PendingOrder, r: PlaceResult): SendResult {
+  private finish(o: PendingOrder, r: PlaceResult, realised?: number): SendResult {
     this.d.store.log({ at: this.d.clock(), origin: o.origin, text: r.ok ? o.label : `${o.label} failed: ${r.error}`, orderId: r.orderId, ok: r.ok })
-    const res = { ...r, label: o.label, order: o }
+    const res: SendResult = { ...r, label: o.label, order: o, realised }
     this.onSent?.(res)
     return res
   }
