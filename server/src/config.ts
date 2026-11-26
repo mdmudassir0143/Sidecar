@@ -1,0 +1,42 @@
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+
+export interface Config {
+  bybitKey: string
+  bybitSecret: string
+  telegramToken: string | null
+  port: number
+  appOrigin: string
+  whisperBin: string
+  whisperModel: string
+  ollamaUrl: string
+  ollamaModel: string
+  maxNotionalUsd: number
+  maxOpensPerMin: number
+  dbPath: string
+  symbols: string[]
+}
+
+function required(env: NodeJS.ProcessEnv, name: string): string {
+  const v = env[name]?.trim()
+  if (!v) throw new Error(`Missing ${name} in server/.env (see server/.env.example)`)
+  return v
+}
+
+export function loadConfig(env: NodeJS.ProcessEnv): Config {
+  return {
+    bybitKey: required(env, 'BYBIT_KEY'),
+    bybitSecret: required(env, 'BYBIT_SECRET'),
+    telegramToken: env.TELEGRAM_BOT_TOKEN?.trim() || null,
+    port: Number(env.PORT ?? 8787),
+    appOrigin: env.APP_ORIGIN ?? 'http://localhost:5173',
+    whisperBin: env.WHISPER_BIN ?? 'whisper-cli',
+    whisperModel: env.WHISPER_MODEL ?? join(homedir(), '.cache/whisper-cpp/ggml-small.en.bin'),
+    ollamaUrl: env.OLLAMA_URL ?? 'http://localhost:11434',
+    ollamaModel: env.OLLAMA_MODEL ?? 'llama3.2',
+    maxNotionalUsd: Number(env.MAX_NOTIONAL_USD ?? 5000),
+    maxOpensPerMin: Number(env.MAX_OPENS_PER_MIN ?? 3),
+    dbPath: env.DB_PATH ?? 'sidecar.sqlite',
+    symbols: (env.SYMBOLS ?? 'BTCUSDT,ETHUSDT,SOLUSDT').split(',').map(s => s.trim()).filter(Boolean),
+  }
+}

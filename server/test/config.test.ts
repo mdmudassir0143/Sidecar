@@ -1,0 +1,22 @@
+import { describe, expect, it } from 'vitest'
+import { loadConfig } from '../src/config'
+
+const base = { BYBIT_KEY: 'k', BYBIT_SECRET: 's' }
+
+describe('loadConfig', () => {
+  it('names the missing variable', () => {
+    expect(() => loadConfig({ BYBIT_SECRET: 's' })).toThrow(/BYBIT_KEY/)
+  })
+  it('applies defaults', () => {
+    const c = loadConfig(base)
+    expect(c.port).toBe(8787)
+    expect(c.maxNotionalUsd).toBe(5000)
+    expect(c.maxOpensPerMin).toBe(3)
+    expect(c.appOrigin).toBe('http://localhost:5173')
+    expect(c.symbols).toEqual(['BTCUSDT', 'ETHUSDT', 'SOLUSDT'])
+    expect(c.telegramToken).toBeNull()
+  })
+  it('treats an empty telegram token as disabled', () => {
+    expect(loadConfig({ ...base, TELEGRAM_BOT_TOKEN: '' }).telegramToken).toBeNull()
+  })
+})
