@@ -78,7 +78,7 @@ wirePanic(session, panic)
 
 const telegram = config.telegramToken ? startTelegram({ token: config.telegramToken, store, decisions, session, orders, rules, panic, tilt: () => tilt.state() }) : null
 if (!telegram) console.log('Telegram off: add TELEGRAM_BOT_TOKEN to server/.env to get rule hits on your phone')
-session.mirrorExtra = () => ({ connected: { bybit: true, telegram: telegram?.connected() ?? false } })
+session.mirrorExtra = () => ({ connected: { bybit: true, telegram: telegram?.connected() ?? false }, mode: config.paper ? 'paper' : 'testnet' })
 wireTilt(session, tilt, orders)
 
 const app = await buildHttp({ config, onClient: c => session.attach(c), routes: a => tiltRoutes(a, tilt, () => session.pushMirror()) })

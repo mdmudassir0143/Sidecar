@@ -134,6 +134,7 @@ export interface MirrorData {
   tilt: { score: number; lockedUntil: number | null; history: number[] }
   chain: ChainStep
   connected: { bybit: boolean; telegram: boolean }
+  mode: 'testnet' | 'paper'
 }
 
 export type ServerMsg =

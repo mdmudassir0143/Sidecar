@@ -93,6 +93,7 @@ export class Session {
       tilt: { score: 0, lockedUntil: null, history: [] },
       chain: this.chain,
       connected: { bybit: true, telegram: false },
+      mode: 'testnet',
       ...this.mirrorExtra(),
     }
   }
