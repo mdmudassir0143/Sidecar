@@ -221,6 +221,17 @@ export class Session {
     this.show({ v: 'grace', order, endsAt: g.endsAt })
   }
 
+  /** Grace window for a non-order action (flatten): `label` is shown, `fn` runs unless the user taps to cancel. */
+  startTask(label: string, fn: () => Promise<void>): void {
+    const order = { id: 'task', action: 'market' as const, symbol: '', side: 'Sell' as const, qty: 0, price: null, reduceOnly: true, notionalUsd: 0, label, origin: 'panic' as const, draft: false }
+    const g = this.d.orders.grace(async () => {
+      this.grace = null
+      await fn()
+    })
+    this.grace = g
+    this.show({ v: 'grace', order, endsAt: g.endsAt })
+  }
+
   afterSend(res: SendResult): void {
     this.grace = null
     this.setChain(res.ok ? 'filled' : 'rejected')

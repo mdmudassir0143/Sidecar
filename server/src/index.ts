@@ -17,6 +17,7 @@ import { Rules } from './rules'
 import { Decisions } from './decisions'
 import { wireHandoff } from './handoff'
 import { startTelegram } from './telegram'
+import { Panic, wirePanic } from './panic'
 
 const config = loadConfig(process.env)
 const store = new Store(config.dbPath)
@@ -69,7 +70,10 @@ startFeed(gw, book, () => [...config.symbols, ...session.positions.map(p => p.sy
 await session.refreshPositions()
 session.start()
 
-const telegram = config.telegramToken ? startTelegram({ token: config.telegramToken, store, decisions, session, orders, rules }) : null
+const panic = new Panic({ gw, orders })
+wirePanic(session, panic)
+
+const telegram = config.telegramToken ? startTelegram({ token: config.telegramToken, store, decisions, session, orders, rules, panic }) : null
 if (!telegram) console.log('Telegram off: add TELEGRAM_BOT_TOKEN to server/.env to get rule hits on your phone')
 session.mirrorExtra = () => ({ connected: { bybit: true, telegram: telegram?.connected() ?? false } })
 
