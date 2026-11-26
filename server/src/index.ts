@@ -16,6 +16,7 @@ import { warmUp } from './voice/llm'
 import { Rules } from './rules'
 import { Decisions } from './decisions'
 import { wireHandoff } from './handoff'
+import { startTelegram } from './telegram'
 
 const config = loadConfig(process.env)
 const store = new Store(config.dbPath)
@@ -67,6 +68,10 @@ void warmUp(config).then(ok => console.log(ok ? `Ollama ${config.ollamaModel} re
 startFeed(gw, book, () => [...config.symbols, ...session.positions.map(p => p.symbol)], clock)
 await session.refreshPositions()
 session.start()
+
+const telegram = config.telegramToken ? startTelegram({ token: config.telegramToken, store, decisions, session, orders, rules }) : null
+if (!telegram) console.log('Telegram off: add TELEGRAM_BOT_TOKEN to server/.env to get rule hits on your phone')
+session.mirrorExtra = () => ({ connected: { bybit: true, telegram: telegram?.connected() ?? false } })
 
 const app = await buildHttp({ config, onClient: c => session.attach(c) })
 await app.listen({ port: config.port, host: '0.0.0.0' })
