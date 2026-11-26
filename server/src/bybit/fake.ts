@@ -11,6 +11,7 @@ export class FakeGateway implements BybitGateway {
   switched = 0
   mode: 'one-way' | 'hedge' = 'one-way'
   failNext: string | null = null
+  seeded = false
   failSymbols = new Set<string>()
   instruments: Record<string, Instrument> = {
     BTCUSDT: { symbol: 'BTCUSDT', qtyStep: 0.001, minQty: 0.001, tickSize: 0.1 },

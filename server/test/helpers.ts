@@ -20,7 +20,7 @@ export class TestClient implements Client {
   onHello(cb: (k: 'lens' | 'mirror') => void) { this.hello.push(cb) }
   onClose(cb: () => void) { this.close.push(cb) }
   sayHello(k: 'lens' | 'mirror' = 'lens') { this.kind = k; this.hello.forEach(c => c(k)) }
-  press(input: InputMsg['input']) { this.input.forEach(c => c({ t: 'input', input, source: 'unknown' })) }
+  press(input: InputMsg['input'], index?: number) { this.input.forEach(c => c({ t: 'input', input, source: 'unknown', index })) }
   sendPcm(b: Buffer) { this.pcm.forEach(c => c(b)) }
   disconnect() { this.close.forEach(c => c()) }
   screens() { return this.sent.filter(m => m.t === 'screen').map(m => (m as Extract<ServerMsg, { t: 'screen' }>).screen) }

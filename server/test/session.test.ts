@@ -81,6 +81,16 @@ describe('Session actions', () => {
   })
 })
 
+describe('Session native list selection', () => {
+  it('a tap carrying the list index picks that action', async () => {
+    const { session } = await ready()
+    await session.input('tap')
+    await session.input('tap', 1) // Close, selected natively on the glasses
+    expect(session.view.v).toBe('confirm')
+    if (session.view.v === 'confirm') expect(session.view.order.qty).toBe(0.5)
+  })
+})
+
 describe('Session grace and reconnect', () => {
   it('a lens that reconnects mid-grace gets the grace screen and the order is sent once', async () => {
     const { c, session, gw } = await ready()

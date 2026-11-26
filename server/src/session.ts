@@ -56,7 +56,7 @@ export class Session {
       c.send({ t: 'screen', screen: this.screen() })
       c.send({ t: 'mirror', data: this.mirror() })
     })
-    c.onInput(i => void this.input(i.input))
+    c.onInput(i => void this.input(i.input, i.index))
     c.onPcm(b => this.onPcm?.(b))
     c.onClose(() => this.clients.delete(c))
   }
@@ -141,7 +141,7 @@ export class Session {
     this.broadcast({ t: 'screen', screen: { layout: 'exit', boxes: [] } }, 'lens')
   }
 
-  async input(i: InputKind): Promise<void> {
+  async input(i: InputKind, index?: number): Promise<void> {
     if (i === 'hold_start' || i === 'hold_end') {
       this.onHold?.(i === 'hold_start' ? 'start' : 'end')
       return
@@ -168,7 +168,7 @@ export class Session {
         if (i === 'up') return this.show({ ...v, sel: (v.sel - 1 + ACTIONS.length) % ACTIONS.length })
         if (i === 'double') return this.toDesk()
         if (i !== 'tap') return
-        const pick = ACTIONS[v.sel]
+        const pick = ACTIONS[index ?? v.sel] ?? 'Back'
         if (pick === 'Back') return this.toDesk()
         const intent =
           pick === 'Trim half' ? { kind: 'reduce' as const, symbol: v.symbol, fraction: 0.5 }

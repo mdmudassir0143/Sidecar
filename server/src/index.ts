@@ -3,7 +3,8 @@ import { loadConfig } from './config'
 import { Store } from './store'
 import { buildHttp } from './http'
 import { LiveGateway } from './bybit/live'
-import { ensureOneWay } from './bybit/gateway'
+import { ensureOneWay, type BybitGateway } from './bybit/gateway'
+import { FakeGateway } from './bybit/fake'
 import { PriceBook, startFeed } from './market'
 import { Orders } from './orders'
 import { Session } from './session'
@@ -11,8 +12,30 @@ import { Session } from './session'
 const config = loadConfig(process.env)
 const store = new Store(config.dbPath)
 const clock = () => Date.now()
-const gw = new LiveGateway(config.bybitKey, config.bybitSecret)
-await ensureOneWay(gw)
+const live = new LiveGateway(config.bybitKey, config.bybitSecret)
+let gw: BybitGateway = live
+if (config.paper) {
+  // Paper mode: pretend account in memory, real public testnet prices.
+  const fake = new FakeGateway()
+  // Fills and PnL follow live prices; the first ETH tick seeds a 0.5 ETH long so the desk has something to show.
+  fake.subscribeTickers = (symbols, onPrice) =>
+    live.subscribeTickers(symbols, (s, last, mark) => {
+      if (s === 'ETHUSDT' && !fake.seeded) {
+        fake.seeded = true
+        fake.positionsList.push({ symbol: s, side: 'Buy', size: 0.5, avgPrice: Math.round(last * 0.99), markPrice: mark, unrealisedPnl: 0, stopLoss: null, liqPrice: Math.round(last * 0.8) })
+      }
+      for (const p of fake.positionsList.filter(x => x.symbol === s)) {
+        if (!p.avgPrice) p.avgPrice = last
+        p.markPrice = mark
+        p.unrealisedPnl = (p.side === 'Buy' ? 1 : -1) * (mark - p.avgPrice) * p.size
+      }
+      onPrice(s, last, mark)
+    })
+  gw = fake
+  console.log('PAPER MODE: orders are simulated in memory, prices are live Bybit testnet')
+} else {
+  await ensureOneWay(gw)
+}
 
 const book = new PriceBook()
 const orders = new Orders({ gw, book, store, clock, config, isLocked: () => false })
@@ -24,4 +47,4 @@ session.start()
 
 const app = await buildHttp({ config, onClient: c => session.attach(c) })
 await app.listen({ port: config.port, host: '0.0.0.0' })
-console.log(`Sidecar server on http://localhost:${config.port} (Bybit testnet)`)
+console.log(`Sidecar server on http://localhost:${config.port} (${config.paper ? 'paper' : 'Bybit testnet'})`)

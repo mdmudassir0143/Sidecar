@@ -19,4 +19,9 @@ describe('loadConfig', () => {
   it('treats an empty telegram token as disabled', () => {
     expect(loadConfig({ ...base, TELEGRAM_BOT_TOKEN: '' }).telegramToken).toBeNull()
   })
+  it('does not need keys in paper mode', () => {
+    const c = loadConfig({ BYBIT_MODE: 'paper' })
+    expect(c.paper).toBe(true)
+    expect(c.bybitKey).toBe('')
+  })
 })

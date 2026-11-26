@@ -125,7 +125,7 @@ export type InputKind = 'tap' | 'double' | 'up' | 'down' | 'hold_start' | 'hold_
 export type InputSource = 'glasses_l' | 'glasses_r' | 'ring' | 'mirror' | 'unknown'
 export type ClientMsg =
   | { t: 'hello'; client: 'lens' | 'mirror' }
-  | { t: 'input'; input: InputKind; source: InputSource }
+  | { t: 'input'; input: InputKind; source: InputSource; index?: number }
 
 export interface MirrorData {
   positions: Position[]
@@ -148,6 +148,7 @@ const clientMsgSchema = z.discriminatedUnion('t', [
     t: z.literal('input'),
     input: z.enum(['tap', 'double', 'up', 'down', 'hold_start', 'hold_end']),
     source: z.enum(['glasses_l', 'glasses_r', 'ring', 'mirror', 'unknown']),
+    index: z.number().int().min(0).optional(),
   }),
 ])
 

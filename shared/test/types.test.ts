@@ -15,3 +15,9 @@ describe('parseClientMsg', () => {
     expect(parseClientMsg('not json')).toBeNull()
   })
 })
+
+describe('parseClientMsg list index', () => {
+  it('keeps the selected list index on input', () => {
+    expect(parseClientMsg(JSON.stringify({ t: 'input', input: 'tap', source: 'ring', index: 2 }))).toEqual({ t: 'input', input: 'tap', source: 'ring', index: 2 })
+  })
+})

@@ -2,6 +2,8 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 
 export interface Config {
+  /** BYBIT_MODE=paper: in-memory account, live testnet prices, no keys. */
+  paper: boolean
   bybitKey: string
   bybitSecret: string
   telegramToken: string | null
@@ -24,9 +26,11 @@ function required(env: NodeJS.ProcessEnv, name: string): string {
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv): Config {
+  const paper = env.BYBIT_MODE === 'paper'
   return {
-    bybitKey: required(env, 'BYBIT_KEY'),
-    bybitSecret: required(env, 'BYBIT_SECRET'),
+    paper,
+    bybitKey: paper ? '' : required(env, 'BYBIT_KEY'),
+    bybitSecret: paper ? '' : required(env, 'BYBIT_SECRET'),
     telegramToken: env.TELEGRAM_BOT_TOKEN?.trim() || null,
     port: Number(env.PORT ?? 8787),
     appOrigin: env.APP_ORIGIN ?? 'http://localhost:5173',
