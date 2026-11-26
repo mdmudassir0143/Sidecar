@@ -1,0 +1,223 @@
+import { renderScreen, type ChainStep, type InputKind, type MirrorData, type Position, type ScreenModel, type ServerMsg, type View } from '@sidecar/shared'
+import type { BybitGateway } from './bybit/gateway'
+import type { PriceBook } from './market'
+import type { Store } from './store'
+import type { Orders, SendResult } from './orders'
+import type { Client } from './http'
+
+export interface SessionDeps {
+  gw: BybitGateway
+  book: PriceBook
+  store: Store
+  clock: () => number
+  orders: Orders
+}
+
+type ViewHandler = (i: InputKind) => void | Promise<void>
+
+const AUTO_RETURN_MS = 4000
+const ACTIONS = ['Trim half', 'Close', 'Stop to break even', 'Back'] as const
+
+/** Owns what the lens shows and what each input does. The server is the source of truth. */
+export class Session {
+  view: View = { v: 'desk', index: 0 }
+  positions: Position[] = []
+  chain: ChainStep = 'idle'
+  /** Extension points used by later modules. */
+  handlers: Partial<Record<View['v'], ViewHandler>> = {}
+  onHold?: (phase: 'start' | 'end') => void
+  onPcm?: (b: Buffer) => void
+  onDouble?: () => void
+  away: () => { until: number; armed: number } | null = () => null
+  mirrorExtra: () => Partial<MirrorData> = () => ({})
+  /** Called whenever a view that may hide a waiting decision closes. */
+  onIdle?: () => void
+
+  private clients = new Set<Client>()
+  private grace: { cancel(): boolean } | null = null
+  private autoReturn: ReturnType<typeof setTimeout> | null = null
+  private ticker: ReturnType<typeof setInterval> | null = null
+  private lastRender = 0
+
+  constructor(private d: SessionDeps) {
+    d.book.onTick(() => {
+      if (this.view.v === 'desk' && d.clock() - this.lastRender >= 500) this.render()
+    })
+  }
+
+  start(): void {
+    const poll = setInterval(() => void this.refreshPositions().catch(() => {}), 3000)
+    poll.unref?.()
+  }
+
+  attach(c: Client): void {
+    c.onHello(() => {
+      this.clients.add(c)
+      c.send({ t: 'screen', screen: this.screen() })
+      c.send({ t: 'mirror', data: this.mirror() })
+    })
+    c.onInput(i => void this.input(i.input))
+    c.onPcm(b => this.onPcm?.(b))
+    c.onClose(() => this.clients.delete(c))
+  }
+
+  broadcast(m: ServerMsg, only?: 'lens' | 'mirror'): void {
+    for (const c of this.clients) if (!only || c.kind === only) c.send(m)
+  }
+
+  async refreshPositions(): Promise<void> {
+    this.positions = await this.d.gw.positions()
+    if (this.view.v === 'desk' && this.view.index > this.positions.length) this.view = { v: 'desk', index: 0 }
+    if (this.view.v === 'desk') this.render()
+    else this.pushMirror()
+  }
+
+  ctx() {
+    const now = this.d.clock()
+    return { now, positions: this.positions, prices: this.d.book.snapshot(now), away: this.away(), testnet: true as const }
+  }
+
+  screen(): ScreenModel {
+    return renderScreen(this.view, this.ctx())
+  }
+
+  mirror(): MirrorData {
+    return {
+      positions: this.positions,
+      rules: this.d.store.sessionRules(),
+      log: this.d.store.recentLog(20),
+      tilt: { score: 0, lockedUntil: null, history: [] },
+      chain: this.chain,
+      connected: { bybit: true, telegram: false },
+      ...this.mirrorExtra(),
+    }
+  }
+
+  setChain(step: ChainStep): void {
+    this.chain = step
+    this.pushMirror()
+  }
+
+  pushMirror(): void {
+    this.broadcast({ t: 'mirror', data: this.mirror() })
+  }
+
+  render(): void {
+    this.lastRender = this.d.clock()
+    this.broadcast({ t: 'screen', screen: this.screen() })
+    this.pushMirror()
+  }
+
+  show(v: View): void {
+    const wasBlocking = this.isBlocking()
+    if (this.autoReturn) clearTimeout(this.autoReturn)
+    this.autoReturn = null
+    if (this.ticker) clearInterval(this.ticker)
+    this.ticker = null
+    this.view = v
+    if (v.v === 'result' || v.v === 'message') {
+      this.autoReturn = setTimeout(() => {
+        if (this.view === v) this.toDesk()
+      }, AUTO_RETURN_MS)
+    }
+    if (v.v === 'grace' || v.v === 'decision' || v.v === 'tilt' || v.v === 'listening') {
+      // Countdowns redraw once a second.
+      this.ticker = setInterval(() => this.view === v && this.render(), 1000)
+    }
+    this.render()
+    if (wasBlocking && !this.isBlocking()) this.onIdle?.()
+  }
+
+  /** Views a rule decision must not interrupt. */
+  isBlocking(): boolean {
+    return ['confirm', 'grace', 'panic', 'actions', 'handoff_review'].includes(this.view.v)
+  }
+
+  toDesk(): void {
+    this.show({ v: 'desk', index: 0 })
+  }
+
+  exitLens(): void {
+    this.broadcast({ t: 'screen', screen: { layout: 'exit', boxes: [] } }, 'lens')
+  }
+
+  async input(i: InputKind): Promise<void> {
+    if (i === 'hold_start' || i === 'hold_end') {
+      this.onHold?.(i === 'hold_start' ? 'start' : 'end')
+      return
+    }
+    const custom = this.handlers[this.view.v]
+    if (custom) return custom(i)
+    const v = this.view
+    switch (v.v) {
+      case 'desk': {
+        if (i === 'double') return this.onDouble?.()
+        const n = this.positions.length
+        if (n === 0) return
+        const total = n + 1
+        if (i === 'down') return this.show({ v: 'desk', index: (v.index + 1) % total })
+        if (i === 'up') return this.show({ v: 'desk', index: (v.index - 1 + total) % total })
+        if (i === 'tap') {
+          if (v.index >= n) return this.exitLens()
+          return this.show({ v: 'actions', symbol: this.positions[v.index].symbol, sel: 0 })
+        }
+        return
+      }
+      case 'actions': {
+        if (i === 'down') return this.show({ ...v, sel: (v.sel + 1) % ACTIONS.length })
+        if (i === 'up') return this.show({ ...v, sel: (v.sel - 1 + ACTIONS.length) % ACTIONS.length })
+        if (i === 'double') return this.toDesk()
+        if (i !== 'tap') return
+        const pick = ACTIONS[v.sel]
+        if (pick === 'Back') return this.toDesk()
+        const intent =
+          pick === 'Trim half' ? { kind: 'reduce' as const, symbol: v.symbol, fraction: 0.5 }
+          : pick === 'Close' ? { kind: 'reduce' as const, symbol: v.symbol, fraction: 1 }
+          : { kind: 'set_stop' as const, symbol: v.symbol, price: 'breakeven' as const }
+        return this.prepareAndConfirm(intent, 'tap')
+      }
+      case 'confirm':
+        if (i === 'tap') return this.startGrace(v.order)
+        if (i === 'up' || i === 'down') return this.toDesk()
+        return
+      case 'grace':
+        if (i === 'tap' && this.grace?.cancel()) {
+          this.grace = null
+          this.setChain('idle')
+          return this.show({ v: 'message', text: 'Cancelled. Nothing was sent.' })
+        }
+        return
+      case 'result':
+      case 'message':
+      case 'thinking':
+        if (i === 'tap' || i === 'up' || i === 'down') return this.toDesk()
+        return
+      default:
+        if (i === 'up' || i === 'down') return this.toDesk()
+    }
+  }
+
+  async prepareAndConfirm(intent: Parameters<Orders['prepare']>[0], origin: Parameters<Orders['prepare']>[1], draft = false): Promise<void> {
+    const r = await this.d.orders.prepare(intent, origin, this.positions)
+    if ('error' in r) {
+      this.setChain('rejected')
+      return this.show({ v: 'message', text: r.error })
+    }
+    this.setChain('confirm')
+    this.show({ v: 'confirm', order: { ...r.order, draft } })
+  }
+
+  startGrace(order: Extract<View, { v: 'confirm' }>['order']): void {
+    const g = this.d.orders.startGrace(order, res => this.afterSend(res))
+    this.grace = g
+    this.show({ v: 'grace', order, endsAt: g.endsAt })
+  }
+
+  afterSend(res: SendResult): void {
+    this.grace = null
+    this.setChain(res.ok ? 'filled' : 'rejected')
+    const detail = res.ok ? `${res.label}${res.orderId ? `\norder ${res.orderId.slice(0, 8)}` : ''}` : (res.error ?? 'Rejected')
+    this.show({ v: 'result', ok: res.ok, title: res.ok ? (res.order.action === 'market' ? 'Filled' : 'Done') : 'Not sent', detail })
+    void this.refreshPositions().catch(() => {})
+  }
+}
