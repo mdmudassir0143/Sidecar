@@ -10,6 +10,9 @@ import { Orders } from './orders'
 import { Session } from './session'
 import { wireVoice } from './voice/capture'
 import { transcribe } from './stt/whisper'
+import { parse } from './voice/parse'
+import { routeParse } from './voice/route'
+import { warmUp } from './voice/llm'
 
 const config = loadConfig(process.env)
 const store = new Store(config.dbPath)
@@ -45,8 +48,14 @@ const session = new Session({ gw, book, store, clock, orders })
 
 wireVoice(session, {
   transcribe: wav => transcribe(wav, config),
-  onUtterance: async u => session.show({ v: 'message', text: `Heard: ${u.text}` }),
+  onUtterance: async u => {
+    const r = await parse(u.text, config)
+    console.log(`[voice] "${u.text}" -> ${r.source} ${JSON.stringify(r.intent)}`)
+    await routeParse(session, r)
+  },
 })
+
+void warmUp(config).then(ok => console.log(ok ? `Ollama ${config.ollamaModel} ready` : 'Ollama not reachable: voice uses the grammar only'))
 
 startFeed(gw, book, () => [...config.symbols, ...session.positions.map(p => p.symbol)], clock)
 await session.refreshPositions()

@@ -33,7 +33,14 @@ function containers(s: ScreenModel) {
   return { containerTotalNum: s.boxes.length, textObject, listObject }
 }
 
-/** Applies server screens to the glasses, one SDK call chain at a time. */
+const CALL_TIMEOUT_MS = 2000
+const TIMEOUT = Symbol('timeout')
+
+function withTimeout<T>(p: Promise<T>): Promise<T | typeof TIMEOUT> {
+  return Promise.race([p, new Promise<typeof TIMEOUT>(r => setTimeout(() => r(TIMEOUT), CALL_TIMEOUT_MS))])
+}
+
+/** Applies server screens to the glasses, one SDK call chain at a time. A failed or hung call never blocks later screens. */
 export class LensDriver {
   private prev: ScreenModel | null = null
   private created = false
@@ -42,7 +49,19 @@ export class LensDriver {
   constructor(private bridge: EvenAppBridge) {}
 
   apply(next: ScreenModel): void {
-    this.queue = this.queue.then(() => this.run(next)).catch(e => console.error('[lens]', e))
+    this.queue = this.queue.then(() => this.run(next)).catch(e => {
+      console.error('[lens]', e)
+      this.prev = null
+    })
+  }
+
+  idle(): Promise<void> {
+    return this.queue
+  }
+
+  private async rebuild(next: ScreenModel): Promise<boolean> {
+    const ok = await withTimeout(this.bridge.rebuildPageContainer(new RebuildPageContainer(containers(next))))
+    return ok === true
   }
 
   private async run(next: ScreenModel): Promise<void> {
@@ -52,17 +71,21 @@ export class LensDriver {
     }
     const plan = planUpdate(this.prev, next)
     if (plan.op === 'none') return
+    let ok = true
     if (plan.op === 'upgrade') {
       for (const t of plan.texts) {
-        await this.bridge.textContainerUpgrade(new TextContainerUpgrade({ containerID: t.id, containerName: t.name, content: t.content }))
+        const r = await withTimeout(this.bridge.textContainerUpgrade(new TextContainerUpgrade({ containerID: t.id, containerName: t.name, content: t.content })))
+        if (r !== true) ok = false
       }
     } else if (!this.created) {
-      const r = await this.bridge.createStartUpPageContainer(new CreateStartUpPageContainer(containers(next)))
-      if (r !== 0) console.error('[lens] create failed', r)
+      const r = await withTimeout(this.bridge.createStartUpPageContainer(new CreateStartUpPageContainer(containers(next))))
       this.created = true
+      // A page survives a WebView reload, so create can fail with "invalid": rebuild instead.
+      if (r !== 0) ok = await this.rebuild(next)
     } else {
-      await this.bridge.rebuildPageContainer(new RebuildPageContainer(containers(next)))
+      ok = await this.rebuild(next)
     }
-    this.prev = next
+    // After a failure, forget what is on screen so the next screen is sent in full.
+    this.prev = ok ? next : null
   }
 }

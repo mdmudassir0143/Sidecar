@@ -1,0 +1,99 @@
+import type { Intent, RuleSpec } from '@sidecar/shared'
+
+// Works on the output of normalize(): lower-case words, digits, symbols like ETHUSDT, " , " separators.
+const SYM = '([A-Z0-9]+USDT)'
+const NUM = '(\\d+(?:\\.\\d+)?)'
+const FRACTION = '(half|a third|one third|a quarter|one quarter|' + NUM + ' percent)'
+
+function fraction(word: string): number {
+  if (word === 'half') return 0.5
+  if (word.endsWith('third')) return 1 / 3
+  if (word.endsWith('quarter')) return 0.25
+  return Number(word.replace(' percent', '')) / 100
+}
+
+const re = (s: string) => new RegExp(s)
+
+function matchOrder(s: string): Intent | null {
+  let m: RegExpMatchArray | null
+
+  if (/^(cancel|never ?mind|forget it|no|stop listening)$/.test(s)) return { kind: 'cancel' }
+  if (/^(status|desk|show (me )?(my )?positions?)$/.test(s)) return { kind: 'status' }
+  if (/^(i m back|i am back|im back|back|back at (my )?desk)$/.test(s)) return { kind: 'back' }
+  if (/^((flatten|close|flat|exit) (everything|all|all positions|it all)|panic|flatten)$/.test(s)) return { kind: 'flatten' }
+
+  if ((m = s.match(re(`^move ${NUM}( dollars)?( usdt)?( from (the )?funding( account)?)? to (the )?trading( account)?$`)))) {
+    return { kind: 'transfer', usd: Number(m[1]) }
+  }
+
+  // buy 0.1 ETHUSDT · long 500 dollars of SOLUSDT · short 300 dollars worth of ETHUSDT
+  if ((m = s.match(re(`^(buy|long|go long|sell|short|go short) ${NUM}( dollars?( worth)?( of)?| of)? ${SYM}$`)))) {
+    const side = /buy|long/.test(m[1]) ? 'Buy' : 'Sell'
+    const amount = Number(m[2])
+    return m[3]?.includes('dollar') ? { kind: 'open', symbol: m[6], side, usd: amount } : { kind: 'open', symbol: m[6], side, qty: amount }
+  }
+
+  // trim ETHUSDT by half · trim a third of SOLUSDT · trim BTCUSDT 25 percent
+  if ((m = s.match(re(`^(trim|reduce|cut|take off) ${SYM} (by )?${FRACTION}$`)))) {
+    return { kind: 'reduce', symbol: m[2], fraction: fraction(m[4]) }
+  }
+  if ((m = s.match(re(`^(trim|reduce|cut|take off) ${FRACTION} (of|off) (my )?${SYM}( position)?$`)))) {
+    return { kind: 'reduce', symbol: m[6], fraction: fraction(m[2]) }
+  }
+
+  // close ETHUSDT · flat SOLUSDT · close my ETHUSDT position
+  if ((m = s.match(re(`^(close|flat|flatten|exit|get out of) (my |the )?${SYM}( position| trade)?$`)))) {
+    return { kind: 'reduce', symbol: m[3], fraction: 1 }
+  }
+
+  // stop ETHUSDT at 3100 · set stop on ETHUSDT to 3100
+  if ((m = s.match(re(`^(set |move )?(my )?stop( loss)?( for| on)? ${SYM} (at|to) ${NUM}$`)))) {
+    return { kind: 'set_stop', symbol: m[5], price: Number(m[7]) }
+  }
+  if ((m = s.match(re(`^(set |move )?(my )?stop( loss)? (to |at )?break ?even (on|for) ${SYM}$`)))) {
+    return { kind: 'set_stop', symbol: m[6], price: 'breakeven' }
+  }
+  if ((m = s.match(re(`^(move )?${SYM} stop (to |at )?break ?even$`)))) {
+    return { kind: 'set_stop', symbol: m[2], price: 'breakeven' }
+  }
+  return null
+}
+
+function matchRule(clause: string): RuleSpec | null {
+  const s = clause.replace(/^(and|then|also|please)\s+/, '').trim()
+  let m: RegExpMatchArray | null
+  if ((m = s.match(re(`^(close|exit|flat) (my )?${SYM}( position)? (if |when )?(it )?(drops |falls |goes |trades )?(below|under) ${NUM}$`)))) {
+    return { kind: 'close_below', symbol: m[3], price: Number(m[9]) }
+  }
+  if ((m = s.match(re(`^(close|exit|flat) (my )?${SYM}( position)? (if |when )?(it )?(goes |rises |trades )?(above|over) ${NUM}$`)))) {
+    return { kind: 'close_above', symbol: m[3], price: Number(m[9]) }
+  }
+  if ((m = s.match(re(`^(take|trim|sell) ${FRACTION}( profit)? (on|of) ${SYM} (at|above) ${NUM}$`)))) {
+    return { kind: 'reduce_at', symbol: m[6], price: Number(m[8]), fraction: fraction(m[2]) }
+  }
+  if ((m = s.match(re(`^(alert|ping|tell) (me )?(if |when )?${SYM} (hits|reaches|is at|at|crosses) ${NUM}$`)))) {
+    return { kind: 'alert_at', symbol: m[4], price: Number(m[6]) }
+  }
+  return null
+}
+
+function matchHandoff(s: string): Intent | null {
+  const m = s.match(re(`^(i m |i am )?(going |stepping )?(away|out|leaving)( for)? (an?|${NUM}) (hours?|minutes?|mins?)\\b(.*)$`))
+  if (!m) return null
+  const n = m[5] === 'a' || m[5] === 'an' ? 1 : Number(m[6])
+  const minutes = /^h/.test(m[7]) ? n * 60 : n
+  const clauses = m[8].split(/ , | and | then /).map(c => c.trim()).filter(c => c && c !== ',')
+  const rules: RuleSpec[] = []
+  for (const c of clauses) {
+    const r = matchRule(c.replace(/^,\s*/, ''))
+    if (!r) return null // an unparsed rule must never be silently dropped
+    rules.push(r)
+  }
+  return rules.length ? { kind: 'handoff', minutes, rules } : null
+}
+
+/** Deterministic command grammar. Returns null when nothing matches exactly. */
+export function matchGrammar(norm: string): Intent | null {
+  const s = norm.trim()
+  return matchHandoff(s) ?? matchOrder(s.replace(/\s*,\s*/g, ' ').replace(/\s+/g, ' ').trim())
+}

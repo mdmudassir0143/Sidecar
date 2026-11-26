@@ -28,6 +28,8 @@ export class Session {
   onHold?: (phase: 'start' | 'end') => void
   onPcm?: (b: Buffer) => void
   onDouble?: () => void
+  /** "I'm back": disarm handoff rules (Task 12). */
+  onBack?: () => void
   away: () => { until: number; armed: number } | null = () => null
   mirrorExtra: () => Partial<MirrorData> = () => ({})
   /** Called whenever a view that may hide a waiting decision closes. */
