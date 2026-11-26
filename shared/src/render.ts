@@ -121,7 +121,7 @@ export function renderScreen(view: View, ctx: RenderCtx): ScreenModel {
       const secs = Math.max(0, Math.ceil((d.deadline - ctx.now) / 1000))
       return card(
         'decision',
-        [`RULE  ${d.note}`, d.order.label.toLowerCase(), `doing it in ${secs}s${view.queued > 0 ? `   +${view.queued} more` : ''}`].join('\n'),
+        [`RULE  ${d.note}`, d.order.label, `doing it in ${secs}s${view.queued > 0 ? `   +${view.queued} more` : ''}`].join('\n'),
         'tap = now   swipe = skip',
         true,
       )

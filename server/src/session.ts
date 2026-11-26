@@ -135,6 +135,12 @@ export class Session {
     return ['confirm', 'grace', 'panic', 'actions', 'handoff_review'].includes(this.view.v)
   }
 
+  /** Writes a system line to the activity log and refreshes the mirror. */
+  note(text: string, ok = true): void {
+    this.d.store.log({ at: this.d.clock(), origin: 'system', text, orderId: null, ok })
+    this.pushMirror()
+  }
+
   toDesk(): void {
     this.show({ v: 'desk', index: 0 })
   }

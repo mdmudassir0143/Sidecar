@@ -13,6 +13,9 @@ import { transcribe } from './stt/whisper'
 import { parse } from './voice/parse'
 import { routeParse } from './voice/route'
 import { warmUp } from './voice/llm'
+import { Rules } from './rules'
+import { Decisions } from './decisions'
+import { wireHandoff } from './handoff'
 
 const config = loadConfig(process.env)
 const store = new Store(config.dbPath)
@@ -45,6 +48,10 @@ if (config.paper) {
 const book = new PriceBook()
 const orders = new Orders({ gw, book, store, clock, config, isLocked: () => false })
 const session = new Session({ gw, book, store, clock, orders })
+
+const rules = new Rules({ store, book, clock })
+const decisions = new Decisions({ store, orders, clock, timeoutMs: 10_000 })
+wireHandoff(session, { rules, decisions, orders, gw })
 
 wireVoice(session, {
   transcribe: wav => transcribe(wav, config),
