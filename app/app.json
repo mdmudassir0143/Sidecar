@@ -1,0 +1,13 @@
+{
+  "package_id": "com.sidecar.trading",
+  "edition": "202601",
+  "name": "Sidecar",
+  "version": "0.1.0",
+  "min_sdk_version": "0.0.16",
+  "entrypoint": "index.html",
+  "permissions": [
+    { "name": "g2-microphone", "desc": "Push-to-talk trading commands: audio is sent only while you hold the temple or ring." },
+    { "name": "network", "desc": "Connects to your own Sidecar server, which talks to Bybit testnet.", "whitelist": ["http://localhost:8787"] }
+  ],
+  "supported_languages": ["en"]
+}

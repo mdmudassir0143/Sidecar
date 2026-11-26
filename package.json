@@ -1,0 +1,11 @@
+{
+  "name": "sidecar",
+  "private": true,
+  "workspaces": ["shared", "server", "app"],
+  "scripts": {
+    "dev:app": "npm run dev -w app",
+    "dev:server": "npm run dev -w server",
+    "simulate": "npm run simulate -w app",
+    "test": "npm run test --workspaces --if-present"
+  }
+}

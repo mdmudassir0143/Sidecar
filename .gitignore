@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.ehpk
+.env
+.env.*
+!.env.example
+*.sqlite
+*.db
+tmp/
+.DS_Store
+.superpowers/
