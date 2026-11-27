@@ -18,3 +18,6 @@ skills-lock.json
 
 # Local mock-up tool (machine-specific font paths)
 app/tools/pov-samples.html
+
+# Personal demo notes
+script.md

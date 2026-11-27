@@ -7,7 +7,7 @@
 ### Your trading desk, when you leave it.
 
 A hands-free trading desk for **Even Realities G2** glasses.<br>
-Rules you set before you step away, a yes or no in both lenses when one fires, and the order on **Binance Spot testnet**.
+Rules you set before you step away, a yes or no in both lenses when one fires, and the order on your exchange.
 
 [![Even G2](https://img.shields.io/badge/Even%20Realities-G2%20%2B%20R1-5d6b5f?style=flat-square)](https://www.evenrealities.com)
 [![Binance Spot testnet](https://img.shields.io/badge/Binance-Spot%20testnet-F0B90B?style=flat-square&logo=binance&logoColor=white)](https://testnet.binance.vision)
@@ -25,9 +25,6 @@ Rules you set before you step away, a yes or no in both lenses when one fires, a
 </div>
 
 <br>
-
-> Built for **Heads Up: Even Realities Hackathon** (TVM Ventures × Daos Hub) · Track **03 · Exchanges & Stocks** · also entered for **Best Telegram integration**.<br>
-> Everything runs on your own Mac and costs nothing: local speech-to-text, a local language model, and exchange testnets.
 
 ## The idea
 
@@ -195,7 +192,7 @@ Create a bot with **@BotFather**, put the token in `TELEGRAM_BOT_TOKEN`, restart
 
 The glasses run the app inside the Even app on your phone, so the phone must reach your Mac over Wi-Fi.
 
-1. **Find your Mac's LAN address:** `ipconfig getifaddr en0` → e.g. `<mac-ip>`
+1. **Find your Mac's address on your Wi-Fi network** (System Settings → Wi-Fi → Details). It's written as `<mac-ip>` below.
 2. **Let the server accept the phone** in `server/.env`:
    ```ini
    HOST=0.0.0.0
