@@ -1,6 +1,6 @@
 import { coin, fmtPrice, fmtQty, fmtUsd, type ChainStep, type InputKind, type MirrorData, type ScreenModel } from '@sidecar/shared'
 import { createLens } from './mirror'
-import { createPov } from '../pov/pov'
+import { createG2View, SCENES, type Scene } from '../pov/g2view'
 import { ruleStatus, ruleText } from './format'
 import '@fontsource/geist-sans/400.css'
 import '@fontsource/geist-sans/500.css'
@@ -93,7 +93,12 @@ export function mountCompanion(root: HTMLElement, hooks: CompanionHooks) {
           <div class="view-switch" role="group" aria-label="View">
             <button type="button" aria-pressed="true" data-view="lens">Lens</button>
             <button type="button" aria-pressed="false" data-view="pov">Through the glasses</button>
-            <button type="button" class="wear" data-wear title="Full screen, as if you were wearing G2">Wear ⤢</button>
+            <span class="wear-pick">
+              <button type="button" class="wear" data-wear aria-haspopup="menu" aria-expanded="false" title="Full screen, as if you were wearing G2">Wear ⤢</button>
+              <span class="wear-menu" role="menu" aria-label="Where are you wearing them?" hidden>
+                ${(Object.keys(SCENES) as Scene[]).map(k => `<button type="button" role="menuitemradio" aria-checked="false" data-scene="${k}">${SCENES[k].label}</button>`).join('')}
+              </span>
+            </span>
           </div>
         </div>
         <div data-lens-slot></div>
@@ -199,7 +204,9 @@ export function mountCompanion(root: HTMLElement, hooks: CompanionHooks) {
     if (!err) alPrice.value = ''
   })
   const lens = createLens()
-  const pov = createPov()
+  const SCENE_KEY = 'sidecar.wear.scene'
+  const saved = localStorage.getItem(SCENE_KEY) as Scene | null
+  const pov = createG2View('What you see wearing the glasses', saved && saved in SCENES ? saved : 'train')
   const slot = $('[data-lens-slot]')
   slot.append(lens.frame)
   root.querySelectorAll<HTMLButtonElement>('[data-view]').forEach(b =>
@@ -216,11 +223,38 @@ export function mountCompanion(root: HTMLElement, hooks: CompanionHooks) {
     pov.el.classList.remove('wearing')
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
   }
-  $('[data-wear]').addEventListener('click', () => {
+  // Wear opens a short menu: pick where you are (café, street, train), then the view goes full screen there.
+  const wearBtn = $('[data-wear]') as HTMLButtonElement
+  const wearMenu = $('.wear-menu') as HTMLElement
+  const sceneItems = [...wearMenu.querySelectorAll<HTMLButtonElement>('[data-scene]')]
+  const markScene = () => sceneItems.forEach(b => b.setAttribute('aria-checked', String(b.dataset.scene === pov.scene())))
+  const openMenu = (open: boolean) => {
+    wearMenu.hidden = !open
+    wearBtn.setAttribute('aria-expanded', String(open))
+    if (open) { markScene(); (sceneItems.find(b => b.dataset.scene === pov.scene()) ?? sceneItems[0]).focus() }
+  }
+  wearBtn.addEventListener('click', e => {
+    e.stopPropagation()
+    openMenu(wearMenu.hidden)
+  })
+  sceneItems.forEach(b => b.addEventListener('click', e => {
+    e.stopPropagation()
+    const scene = b.dataset.scene as Scene
+    pov.setScene(scene)
+    localStorage.setItem(SCENE_KEY, scene)
+    openMenu(false)
     root.querySelector<HTMLButtonElement>('[data-view="pov"]')!.click()
     pov.el.classList.add('wearing')
     void document.documentElement.requestFullscreen?.().catch(() => {})
+  }))
+  wearMenu.addEventListener('keydown', e => {
+    const i = sceneItems.indexOf(document.activeElement as HTMLButtonElement)
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      sceneItems[(i + (e.key === 'ArrowDown' ? 1 : sceneItems.length - 1)) % sceneItems.length].focus()
+    } else if (e.key === 'Escape') { e.stopPropagation(); openMenu(false); wearBtn.focus() }
   })
+  document.addEventListener('click', e => { if (!wearMenu.hidden && !wearMenu.contains(e.target as Node)) openMenu(false) })
   document.addEventListener('fullscreenchange', () => {
     if (!document.fullscreenElement) pov.el.classList.remove('wearing')
   })
@@ -451,6 +485,7 @@ export function mountCompanion(root: HTMLElement, hooks: CompanionHooks) {
       pov.show(s)
     },
     onMirror(d: MirrorData) {
+      pov.mirror(d)
       const now = Date.now()
       setChain(d.chain)
 

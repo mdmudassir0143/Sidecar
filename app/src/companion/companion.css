@@ -74,12 +74,21 @@ html, body {
 .view-switch button:hover { color: var(--paper); }
 .view-switch button[aria-pressed='true'] { background: rgba(242, 241, 236, 0.1); color: var(--paper); }
 .view-switch .wear { color: var(--display); }
+/* Wear: a small menu of places to wear them. */
+.wear-pick { position: relative; display: inline-flex; }
+.wear-menu { position: absolute; z-index: 20; top: calc(100% + 8px); right: -3px; min-width: 150px; display: grid; gap: 2px; padding: 5px;
+  border-radius: 14px; background: var(--night-2); border: 1px solid rgba(242, 241, 236, 0.1); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35); }
+.wear-menu[hidden] { display: none; }
+.view-switch .wear-menu button { text-align: left; border-radius: 9px; padding: 10px 12px; color: rgba(242, 241, 236, 0.75); }
+.view-switch .wear-menu button:hover, .view-switch .wear-menu button:focus-visible { background: rgba(242, 241, 236, 0.08); color: var(--paper); outline: none; }
+.view-switch .wear-menu button[aria-checked='true'] { color: var(--display); }
+.view-switch .wear-menu button[aria-checked='true']::after { content: '●'; float: right; font-size: 8px; line-height: 13px; }
 .lens { box-shadow: inset 0 0 0 1px rgba(141, 240, 124, 0.08); }
 /* The companion slot gives the worn view its size (the story page sizes its own). */
-[data-lens-slot] .pov { aspect-ratio: 5 / 4; border-radius: 16px; }
+[data-lens-slot] .pov, [data-lens-slot] .g2v { aspect-ratio: 5 / 4; border-radius: 16px; }
 /* The deck is sticky (its own stacking layer): lift it too, or the side panels paint over the full-screen view. */
-.deck:has(.pov.wearing) { z-index: 100; }
-[data-lens-slot] .pov.wearing { position: fixed; inset: 0; z-index: 100; aspect-ratio: auto; width: 100vw; height: 100vh; border-radius: 0; cursor: pointer; }
+.deck:has(.pov.wearing), .deck:has(.g2v.wearing) { z-index: 100; }
+[data-lens-slot] .pov.wearing, [data-lens-slot] .g2v.wearing { position: fixed; inset: 0; z-index: 100; aspect-ratio: auto; width: 100vw; height: 100vh; border-radius: 0; cursor: pointer; }
 
 .chain { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .node { position: relative; background: var(--night-2); border-radius: 14px; padding: 11px 13px; border: 1px solid rgba(242, 241, 236, 0.07); transition: border-color 0.25s, color 0.25s; transition-delay: calc(var(--i) * 90ms); }

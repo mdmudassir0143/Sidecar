@@ -1,0 +1,58 @@
+/* Wearing G2: the world, Even's frame, and the live display in each lens. Sizes inside the stage use --u (px per stage unit). */
+.g2v { position: relative; overflow: hidden; background: #1d1a16; isolation: isolate; }
+.g2v-back { position: absolute; inset: 0; background-repeat: no-repeat; filter: blur(4px) brightness(0.82); }
+.g2v-stage { position: absolute; }
+.g2v-stage > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+
+/* A soft dark pool behind each display, so the green reads against bright windows. */
+.g2v-glow {
+  position: absolute; width: calc(576 * var(--u)); height: calc(496 * var(--u)); translate: -50% -50%;
+  border-radius: 50%; background: rgba(0, 4, 2, 0.5); filter: blur(calc(64 * var(--u))); pointer-events: none;
+}
+
+/* The cards, as in the samples: a thin green outline, 10% tint, header with the glasses mark, one big line, number rows,
+ * a countdown bar, and the gestures in their own box. Sizes are stage units (--u px each), so they scale with the frame. */
+.g2v-card {
+  position: absolute; width: calc(336 * var(--u)); margin-left: calc(-168 * var(--u)); pointer-events: none;
+  color: #7af268; font-family: 'Instrument Sans', system-ui, sans-serif; font-feature-settings: 'tnum' 1;
+  text-shadow: 0 0 1px rgba(122, 242, 104, 0.8), 0 0 6px rgba(122, 242, 104, 0.28), 1.5px 1px 0 rgba(122, 242, 104, 0.1);
+  --line: rgba(122, 242, 104, 0.5); --soft: rgba(122, 242, 104, 0.66);
+}
+.g2v-card > * { opacity: 0.96; }
+.g2v-card .c-card, .g2v-card .c-acts {
+  border: 1px solid var(--line); border-radius: calc(6 * var(--u)); background: rgba(4, 12, 7, 0.1); box-shadow: 0 0 10px rgba(122, 242, 104, 0.08);
+}
+.g2v-card .c-head {
+  display: flex; align-items: center; gap: calc(8 * var(--u)); padding: calc(8 * var(--u)) calc(13 * var(--u));
+  border-bottom: 1px solid rgba(122, 242, 104, 0.35); font-size: calc(15 * var(--u)); font-weight: 500; letter-spacing: 0.02em;
+}
+.g2v-card .c-head svg { width: calc(24 * var(--u)); height: auto; flex: none; filter: drop-shadow(0 0 3px rgba(122, 242, 104, 0.5)); }
+.g2v-card .c-head span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g2v-card .c-head .c-r { margin-left: auto; color: var(--soft); flex: none; }
+.g2v-card .c-body { padding: calc(12 * var(--u)) calc(13 * var(--u)) calc(13 * var(--u)); }
+.g2v-card .c-kick { font-size: calc(15 * var(--u)); color: var(--soft); }
+.g2v-card .c-lg { margin: calc(3 * var(--u)) 0 calc(9 * var(--u)); font-size: calc(32 * var(--u)); font-weight: 500; line-height: 1.08; letter-spacing: -0.015em; overflow-wrap: anywhere; }
+.g2v-card .c-rows { display: grid; grid-template-columns: 1fr auto; gap: calc(3 * var(--u)) calc(16 * var(--u)); font-size: calc(16 * var(--u)); }
+.g2v-card .c-rows span:nth-child(odd) { color: var(--soft); }
+.g2v-card .c-rows span:nth-child(even) { text-align: right; }
+.g2v-card .c-line { margin-top: calc(4 * var(--u)); font-size: calc(15 * var(--u)); color: var(--soft); }
+.g2v-card .c-list { list-style: none; margin: 0; padding: 0; display: grid; gap: calc(4 * var(--u)); font-size: calc(20 * var(--u)); }
+.g2v-card .c-list li { padding: calc(4 * var(--u)) calc(10 * var(--u)); border: 1px solid transparent; border-radius: calc(6 * var(--u)); opacity: 0.7; }
+.g2v-card .c-list li.sel { border-color: rgba(122, 242, 104, 0.75); opacity: 1; }
+.g2v-card .c-timer { display: flex; align-items: center; gap: calc(10 * var(--u)); margin-top: calc(11 * var(--u)); font-size: calc(15 * var(--u)); }
+.g2v-card .c-bar { flex: 1; height: calc(4 * var(--u)); border-radius: 9px; background: rgba(122, 242, 104, 0.2); position: relative; }
+.g2v-card .c-bar i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: #7af268; box-shadow: 0 0 8px #7af268; transition: width 1s linear; }
+.g2v-card .c-spark { display: block; width: 100%; height: calc(50 * var(--u)); margin: calc(2 * var(--u)) 0 calc(10 * var(--u)); overflow: visible; }
+.g2v-card .c-acts { display: flex; justify-content: space-around; margin-top: calc(8 * var(--u)); padding: calc(7 * var(--u)) calc(13 * var(--u)); font-size: calc(15 * var(--u)); }
+.g2v-card .c-acts b { font-weight: 500; }
+.g2v-card .c-acts span { color: var(--soft); }
+.g2v-card .c-bad .c-head { color: #ffb37a; }
+
+.g2v .pov-hint {
+  position: absolute; z-index: 4; left: 50%; bottom: 28px; translate: -50% 0; margin: 0;
+  font: 500 13px/1 'Instrument Sans', system-ui, sans-serif; color: rgba(230, 240, 232, 0.8);
+  background: rgba(0, 0, 0, 0.45); padding: 8px 14px; border-radius: 999px; pointer-events: none;
+  opacity: 0; transition: opacity 0.6s;
+}
+.g2v.wearing .pov-hint { opacity: 1; animation: g2v-hint-out 1s 5s forwards; }
+@keyframes g2v-hint-out { to { opacity: 0; } }

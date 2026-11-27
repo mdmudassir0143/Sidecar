@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- Dev tool: the worn view with sample screens, no server. ?s=desk|decision|confirm|alert|result|actions & scene=cafe|street|train -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#000}body .g2v{position:fixed;inset:0}</style></head>
+<body><script type="module">
+import { renderScreen } from '@sidecar/shared'
+import { createG2View } from '/src/pov/g2view.ts'
+const q = new URLSearchParams(location.search)
+const now = Date.now()
+const pos = (symbol, size, markPrice) => ({ symbol, side: 'Buy', size, avgPrice: 0, markPrice, unrealisedPnl: 0, stopLoss: null, liqPrice: null })
+const positions = [pos('BTCUSDT', 0.5, 59828), pos('ETHUSDT', 2.5, 3098), pos('SOLUSDT', 2, 80.12)]
+const ctx = { now, positions, prices: { BTCUSDT: 59828, ETHUSDT: 3098, SOLUSDT: 80.12 }, away: { until: now + 47 * 60000, armed: 2 }, testnet: true, spot: true }
+const order = o => ({ id: 'o', action: 'market', symbol: 'ETHUSDT', side: 'Sell', qty: 0.5, price: null, reduceOnly: true, notionalUsd: 1549, label: 'SELL 0.5 ETH', origin: 'rule', draft: false, ...o })
+const views = {
+  desk: { v: 'desk', index: 1 },
+  decision: { v: 'decision', queued: 0, decision: { id: 'd', ruleId: 'r', order: order(), createdAt: now, deadline: now + 8000, status: 'open', closedBy: null, note: 'ETH below 3,100' } },
+  confirm: { v: 'confirm', order: order({ action: 'limit', symbol: 'SOLUSDT', qty: 1, price: 70, notionalUsd: 70, label: 'SELL 1 SOL AT 70.00', origin: 'voice' }) },
+  alert: { v: 'message', text: 'Alert\nSOL above 80.00\nnow 80.12' },
+  result: { v: 'result', ok: true, title: 'Placed', detail: 'SELL 1 SOL AT 70.00\nlimit, order 7d2f' },
+  actions: { v: 'actions', symbol: 'BTCUSDT', sel: 0 },
+}
+const view = createG2View('check', q.get('scene') || 'train')
+document.body.append(view.el)
+view.el.classList.add('wearing')
+// a price trail, so the market card has a line
+const sym = { desk: 'ETHUSDT', decision: 'ETHUSDT', confirm: 'SOLUSDT', alert: 'SOLUSDT', result: 'SOLUSDT', actions: 'BTCUSDT' }[q.get('s') || 'desk']
+const base = positions.find(p => p.symbol === sym).markPrice, up = sym === 'SOLUSDT'
+for (let i = 0; i < 40; i++) {
+  const w = base * (1 + (up ? -1 : 1) * 0.012 * (1 - i / 39) + Math.sin(i * 1.7) * 0.0015)
+  view.mirror({ positions: positions.map(p => p.symbol === sym ? { ...p, markPrice: i === 39 ? base : w } : p), rules: [], log: [], tilt: { score: 0, lockedUntil: null, history: [] }, chain: 'idle', connected: { bybit: true, telegram: false }, mode: 'testnet',
+    openOrders: [{ id: '7d2f', symbol: 'SOLUSDT', side: 'Sell', type: 'LIMIT', price: 70, qty: 1, filled: 0, createdAt: now }], alerts: [{ id: 'a', symbol: 'SOLUSDT', dir: 'above', price: 80, createdAt: now, firedAt: q.get('s') === 'alert' ? now : null }] })
+}
+view.show(renderScreen(views[q.get('s') || 'desk'], ctx))
+</script></body></html>
