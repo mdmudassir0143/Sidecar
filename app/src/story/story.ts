@@ -1,6 +1,4 @@
 import { renderScreen } from '@sidecar/shared'
-import { createLens } from '../companion/mirror'
-import { createPov } from '../pov/pov'
 import { frames, ideaFrames, ideaPositions, type Frame } from './fixtures'
 import { createG2View } from '../pov/g2view'
 import { eventCard, eventHtml } from '../pov/cards'
@@ -10,7 +8,6 @@ import '@fontsource/geist-sans/600.css'
 // The lens itself still draws in the G2's own face.
 import '@fontsource/instrument-sans/400.css'
 import '@fontsource/instrument-sans/500.css'
-import '../lens-only.css'
 import './story.css'
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -22,11 +19,6 @@ const screen = (f: Frame) => {
   return { ...s, boxes: s.boxes.map(b => (b.kind === 'text' ? { ...b, content: b.content.replace(/\n?testnet$/m, '') } : b)) }
 }
 
-document.querySelectorAll<HTMLElement>('[data-pov]').forEach(slot => {
-  const pov = createPov('Wearing the glasses on an evening street: both lenses show a rule that fired')
-  slot.append(pov.el)
-  pov.show(screen(frames[slot.dataset.pov as keyof typeof frames]))
-})
 
 // The idea: the same worn view as the desk's Wear mode. Calm, then the rule fires, then done.
 const ideaSlot = document.querySelector<HTMLElement>('[data-idea-view]')
@@ -65,11 +57,6 @@ document.querySelectorAll<HTMLElement>('[data-lens-card]').forEach(slot => {
   slot.append(card)
 })
 
-document.querySelectorAll<HTMLElement>('[data-lens]').forEach(slot => {
-  const lens = createLens()
-  slot.append(lens.frame)
-  lens.show(screen(frames[slot.dataset.lens as keyof typeof frames]))
-})
 
 // Split headings into words: the hero enters word by word, the close brightens word by word.
 function splitWords(el: HTMLElement) {
