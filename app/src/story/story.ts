@@ -15,7 +15,11 @@ import './story.css'
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // The lens and the view through the glasses are drawn by the same renderScreen the G2 uses.
-const screen = (f: Frame) => renderScreen(f.view, f.ctx)
+// The marketing page shows the product, not the dev setup: drop the "testnet" line real confirm cards carry.
+const screen = (f: Frame) => {
+  const s = renderScreen(f.view, f.ctx)
+  return { ...s, boxes: s.boxes.map(b => (b.kind === 'text' ? { ...b, content: b.content.replace(/\n?testnet$/m, '') } : b)) }
+}
 
 document.querySelectorAll<HTMLElement>('[data-pov]').forEach(slot => {
   const pov = createPov('Wearing the glasses on an evening street: both lenses show a rule that fired')

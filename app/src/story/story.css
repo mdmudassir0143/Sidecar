@@ -71,21 +71,55 @@ p { margin: 0; }
 .hero__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
 .glasses { position: relative; margin: 0; transform: translateX(calc(var(--p) * -28%)) scale(calc(1 + var(--p) * 0.28)) rotate(calc(var(--p) * -2deg)); transform-origin: 60% 40%; }
 .glasses img { width: 100%; height: auto; filter: drop-shadow(0 50px 50px rgba(22, 26, 23, 0.2)) drop-shadow(0 10px 12px rgba(22, 26, 23, 0.12)); }
-.glint { position: absolute; border-radius: 50%; color: var(--display); background: radial-gradient(closest-side, rgba(9, 20, 13, 0.42), rgba(9, 20, 13, 0.16) 70%, rgba(9, 20, 13, 0) 100%); text-shadow: 0 0 1px rgba(141, 240, 124, 0.9), 0 0 10px rgba(141, 240, 124, 0.55), 0 0 26px rgba(141, 240, 124, 0.25); }
+.glint {
+  position: absolute; border-radius: 50%; color: var(--display);
+  /* A tight dark well behind the text, so the green reads as lit display, not ink on grey glass. */
+  background: radial-gradient(closest-side, rgba(6, 14, 9, 0.62), rgba(6, 14, 9, 0.38) 55%, rgba(6, 14, 9, 0.08) 85%, rgba(6, 14, 9, 0) 100%);
+  text-shadow: 0 0 1px rgba(141, 240, 124, 0.95), 0 0 8px rgba(141, 240, 124, 0.5), 0 0 20px rgba(141, 240, 124, 0.22);
+  font-feature-settings: 'tnum' 1;
+}
 .glint--l { left: 36.5%; top: 9.1%; width: 24.2%; height: 52.6%; transform: rotate(6deg); }
 .glint--r { left: 71.65%; top: 19%; width: 20.1%; height: 48.8%; transform: rotate(6deg); }
 /* The far lens is turned away: same display, narrower. */
 .glint--r .glint__s { transform: scaleX(0.84); }
 .glint__s { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; gap: 2px; opacity: 0; filter: blur(3px); transition: opacity 0.45s, filter 0.45s; }
 .glint__s.on { opacity: 1; filter: none; }
-.glint .sm { font-size: clamp(8px, 0.7vw, 11px); opacity: 0.85; white-space: nowrap; }
-.glint .xl { font-size: clamp(18px, 2.4vw, 36px); font-weight: 500; line-height: 1; letter-spacing: -0.02em; }
-.glint .lg { font-size: clamp(11px, 1.15vw, 17px); font-weight: 600; line-height: 1.1; white-space: nowrap; }
+/* One scale for both eyes: a small label, one headline, a small detail. */
+.glint .sm { font-size: clamp(8px, 0.72vw, 11px); font-weight: 500; letter-spacing: 0.01em; opacity: 0.78; white-space: nowrap; }
+.glint .lg { margin: 2px 0; font-size: clamp(12px, 1.35vw, 20px); font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; white-space: nowrap; opacity: 1; }
 .hero__steps { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 18px 0 26px; font-size: 14px; color: var(--muted); }
 .hero__steps span { transition: color 0.3s; }
 .hero__steps span.on { color: var(--ink); font-weight: 500; }
 .hero__bar { position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--rule); }
-.hero__bar i { position: absolute; inset: 0; background: var(--ink); transform-origin: 0 50%; transform: scaleX(var(--p)); }
+.hero__bar i { position: absolute; inset: 0; background: linear-gradient(90deg, var(--sage), var(--sage-2)); transform-origin: 0 50%; transform: scaleX(var(--p)); }
+
+/* Hero colour: a lit stage instead of flat paper. Sage light pools behind the glasses, a warm metal glow
+   from the temples, and the paper deepens toward the floor. All from the G2's own palette. */
+.hero__pin { isolation: isolate; }
+.hero__pin::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(42% 58% at 70% 44%, rgba(93, 107, 95, 0.22), rgba(93, 107, 95, 0.07) 55%, transparent 75%),
+    radial-gradient(30% 36% at 86% 22%, rgba(201, 192, 174, 0.45), transparent 70%),
+    radial-gradient(26% 30% at 62% 64%, rgba(141, 240, 124, 0.07), transparent 70%),
+    radial-gradient(60% 50% at 8% 0%, rgba(255, 255, 255, 0.55), transparent 70%),
+    linear-gradient(180deg, var(--paper) 0%, #eeede6 62%, var(--paper-2) 100%);
+}
+/* Fine grain so the gradients read as light, not banding. */
+.hero__pin::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0.35; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.4 0 0 0 0 0.42 0 0 0 0 0.4 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.glasses img { filter: drop-shadow(0 60px 50px rgba(52, 66, 55, 0.24)) drop-shadow(0 14px 14px rgba(52, 66, 55, 0.14)); }
+.hero__title { color: var(--ink); }
+.hero__title .w:nth-last-child(-n + 3) { color: var(--sage-2); }
+.hero__lead { color: var(--ink-2); }
+.hero .btn--line { background: rgba(255, 255, 255, 0.55); border-color: rgba(22, 26, 23, 0.12); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.hero .btn--line:hover { background: #fff; border-color: var(--ink); }
+.hero .btn--ink { box-shadow: 0 10px 24px -12px rgba(22, 26, 23, 0.55); }
+.hero__steps span { display: inline-flex; align-items: center; gap: 8px; }
+.hero__steps span::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--rule); transition: background-color 0.3s, box-shadow 0.3s; }
+.hero__steps span.on::before { background: var(--display); box-shadow: 0 0 0 3px rgba(141, 240, 124, 0.18), 0 0 8px rgba(141, 240, 124, 0.7); }
 @media (max-width: 900px) {
   .hero { height: 240vh; }
   .hero__inner { grid-template-columns: 1fr; align-content: center; }

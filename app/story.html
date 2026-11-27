@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sidecar: a hands-free trading desk for Even G2 glasses</title>
-<meta name="description" content="Sidecar puts your positions and the rules you set on Even G2 glasses. When a rule fires, both lenses ask, and one tap sends the order to Binance testnet.">
+<meta name="description" content="Sidecar puts your positions and the rules you set on Even G2 glasses. When a rule fires, both lenses ask, and one tap sends the order to your exchange.">
 <meta property="og:title" content="Sidecar: a hands-free trading desk for Even G2 glasses">
-<meta property="og:description" content="Rules you set before you leave the desk, a yes or no in both lenses when one fires, and the order on Binance testnet.">
+<meta property="og:description" content="Rules you set before you leave the desk, a yes or no in both lenses when one fires, and the order on your exchange.">
 <meta property="og:image" content="/g2.webp">
 <meta name="theme-color" content="#f2f1ec">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -36,7 +36,7 @@
       <div class="wrap hero__inner">
         <div class="hero__copy">
           <h1 class="hero__title" data-split>Your trading desk, when you leave it.</h1>
-          <p class="hero__lead">Sidecar puts your positions and the rules you set on Even&nbsp;G2 glasses. When a rule fires, both lenses ask, and one tap sends the order to Binance testnet.</p>
+          <p class="hero__lead">Sidecar puts your positions and the rules you set on Even&nbsp;G2 glasses. When a rule fires, both lenses ask, and one tap sends the order to your exchange.</p>
           <div class="hero__actions">
             <a class="btn btn--ink" href="/" data-magnet>Open the desk <span aria-hidden="true">→</span></a>
             <a class="btn btn--line" href="#how">How it works</a>
@@ -45,15 +45,16 @@
 
         <figure class="glasses" aria-label="Even G2 glasses with both displays lit">
           <img src="/g2.webp" alt="Even Realities G2 glasses in sage, three-quarter view" width="2219" height="994" fetchpriority="high">
-          <div class="glint glint--l" aria-hidden="true">
-            <div class="glint__s" data-stage="0"><span class="sm">Thu 27 Nov</span><span class="xl">14:02</span><span class="sm">ETH 3,098 ▼0.8%</span></div>
-            <div class="glint__s" data-stage="1"><span class="sm">Away 47m</span><span class="lg">ETH 3,098</span><span class="sm">below your 3,100</span></div>
-            <div class="glint__s" data-stage="2"><span class="sm">Filled</span><span class="lg">0.5 ETH</span><span class="sm">at 3,098.0</span></div>
-          </div>
+          <!-- Right eye: your holdings. Left eye: what needs you. Same type scale in both. -->
           <div class="glint glint--r" aria-hidden="true">
-            <div class="glint__s" data-stage="0"><span class="sm">2 rules armed</span><span class="lg">At desk</span><span class="sm">hold to speak</span></div>
-            <div class="glint__s" data-stage="1"><span class="sm">Rule hit</span><span class="lg">Close ETH?</span><span class="sm">tap · 8s</span></div>
-            <div class="glint__s" data-stage="2"><span class="sm">● Sent</span><span class="lg">Order 7d2f</span><span class="sm">Binance testnet</span></div>
+            <div class="glint__s" data-stage="0"><span class="sm">Holdings</span><span class="lg">$38,691</span><span class="sm">0.5 BTC · 2.5 ETH · 2 SOL</span></div>
+            <div class="glint__s" data-stage="1"><span class="sm">Holding</span><span class="lg">2.5 ETH</span><span class="sm">$7,745 at 3,098 ▼0.8%</span></div>
+            <div class="glint__s" data-stage="2"><span class="sm">Holdings</span><span class="lg">2 ETH left</span><span class="sm">+1,549 USDT</span></div>
+          </div>
+          <div class="glint glint--l" aria-hidden="true">
+            <div class="glint__s" data-stage="0"><span class="sm">14:02 · at desk</span><span class="lg">ETH 3,098</span><span class="sm">▼0.8% · 2 rules armed</span></div>
+            <div class="glint__s" data-stage="1"><span class="sm">Rule hit · away 47m</span><span class="lg">Close 0.5 ETH?</span><span class="sm">below 3,100 · tap · 8s</span></div>
+            <div class="glint__s" data-stage="2"><span class="sm">● Filled</span><span class="lg">0.5 ETH sold</span><span class="sm">at 3,098.0 · Binance</span></div>
           </div>
         </figure>
       </div>
@@ -76,7 +77,6 @@
       <div class="wrap idea__text">
         <p class="kicker">The idea</p>
         <h2 id="idea-h">Your stop doesn’t care that you’re in a meeting.</h2>
-        <p>Positions keep trading after you stand up. Tell Sidecar what to do as you leave: <q>away one hour, close ETH below 3,100.</q> When ETH breaks the level on the train home, both lenses ask once and count down from ten.</p>
       </div>
     </div>
   </section>
@@ -111,7 +111,7 @@
             <p class="bubble bubble--ok">Filled · SELL 0.5 ETH</p>
           </div>
           <h3>Tap to send</h3>
-          <p>A tap on the temple or the R1 ring sends a market order to Binance testnet, with three seconds to change your mind.</p>
+          <p>A tap on the temple or the R1 ring sends a market order to your exchange, with three seconds to change your mind.</p>
         </article>
       </div>
     </div>
@@ -154,7 +154,7 @@
           <div class="card__art" aria-hidden="true">
             <div class="tg">
               <div class="tg__head"><img src="/icons/telegram.svg" alt=""><span><b>Sidecar bot</b><small>bot</small></span></div>
-              <div class="tg__msg">Rule hit: ETH below 3,100.0, now 3,098.0<br>SELL 0.5 ETH, about $1,549 (testnet)<br>Runs in 10s unless you skip.<time>14:02</time></div>
+              <div class="tg__msg">Rule hit: ETH below 3,100.0, now 3,098.0<br>SELL 0.5 ETH, about $1,549<br>Runs in 10s unless you skip.<time>14:02</time></div>
               <div class="tg__keys"><span>Do it</span><span>Skip</span></div>
             </div>
           </div>
@@ -198,7 +198,7 @@
         <li><b><span data-count="10">10</span>s</b><span>to answer a rule. No answer, and it does what you told it to</span></li>
         <li><b>$<span data-count="5000">5,000</span></b><span>cap on any new order, and no more than three a minute</span></li>
       </ul>
-      <p class="safety__foot">Testnet only. Exchange keys stay on your server and never reach the glasses.</p>
+      <p class="safety__foot">Works with Binance and Bybit. Your exchange keys stay on your own machine and never reach the glasses.</p>
     </div>
   </section>
 
@@ -207,8 +207,8 @@
     <div class="wrap"><h2 id="stack-h">Runs on your Mac. Costs nothing.</h2></div>
     <div class="marquee" aria-hidden="true">
       <div class="marquee__row">
-        <span><img src="/icons/ui-glasses.svg" alt="">Even G2</span><span><img src="/icons/ui-candlestick-chart.svg" alt="">Binance testnet</span><span><img src="/icons/telegram.svg" alt="">Telegram</span><span><img src="/icons/ollama.svg" alt="">Llama</span><span><img src="/icons/nodejs.svg" alt="">Node</span><span><img src="/icons/ui-smartphone.svg" alt="">Even app</span>
-        <span><img src="/icons/ui-glasses.svg" alt="">Even G2</span><span><img src="/icons/ui-candlestick-chart.svg" alt="">Binance testnet</span><span><img src="/icons/telegram.svg" alt="">Telegram</span><span><img src="/icons/ollama.svg" alt="">Llama</span><span><img src="/icons/nodejs.svg" alt="">Node</span><span><img src="/icons/ui-smartphone.svg" alt="">Even app</span>
+        <span><img src="/icons/ui-glasses.svg" alt="">Even G2</span><span><img src="/icons/ui-candlestick-chart.svg" alt="">Binance · Bybit</span><span><img src="/icons/telegram.svg" alt="">Telegram</span><span><img src="/icons/ollama.svg" alt="">Llama</span><span><img src="/icons/nodejs.svg" alt="">Node</span><span><img src="/icons/ui-smartphone.svg" alt="">Even app</span>
+        <span><img src="/icons/ui-glasses.svg" alt="">Even G2</span><span><img src="/icons/ui-candlestick-chart.svg" alt="">Binance · Bybit</span><span><img src="/icons/telegram.svg" alt="">Telegram</span><span><img src="/icons/ollama.svg" alt="">Llama</span><span><img src="/icons/nodejs.svg" alt="">Node</span><span><img src="/icons/ui-smartphone.svg" alt="">Even app</span>
       </div>
       <div class="marquee__row marquee__row--rev">
         <span>whisper.cpp on device</span><span>R1 ring</span><span>576 × 288 per lens</span><span>Fixed grammar, no cloud</span><span>Paper mode</span><span>SQLite log</span>
@@ -222,7 +222,7 @@
     <div class="wrap">
       <h2 id="close-h" class="close__title" data-words>Put a rule on before you go.</h2>
       <div class="close__row">
-        <p>Paper mode needs no keys. Binance testnet keys make every order a real test order.</p>
+        <p>Start in paper mode, no keys needed. Connect Binance or Bybit when you’re ready.</p>
         <a class="btn btn--paper btn--lg" href="/" data-magnet>Open the desk <span aria-hidden="true">→</span></a>
       </div>
     </div>
@@ -232,8 +232,8 @@
 <footer class="foot">
   <div class="wrap foot__row">
     <span class="mast__name"><svg class="mark" viewBox="0 0 34 16" aria-hidden="true"><path d="M2 5.2C2 2.6 4.3 1.5 8 1.5s6 1.1 6 3.7c0 4.6-2.4 8.3-6 8.3S2 9.8 2 5.2Zm18 0c0-2.6 2.3-3.7 6-3.7s6 1.1 6 3.7c0 4.6-2.4 8.3-6 8.3s-6-3.7-6-8.3Z" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M14 4.6c1.8-1.1 4.2-1.1 6 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M1.2 3.6H0M34 3.6h-1.2" stroke="currentColor" stroke-width="2.2"/><rect class="mark__lit" x="5" y="5" width="5" height="1.8" rx=".9"/></svg>Sidecar</span>
-    <span>A hands-free trading desk for Even G2, made for the Heads Up hackathon. Testnet only.</span>
-    <span>G2 image by Even Realities. Product names are trademarks of their owners.</span>
+    <span>The hands-free trading desk for Even G2.</span>
+    <span>Even G2 and R1 are made by Even Realities.</span>
   </div>
 </footer>
 
