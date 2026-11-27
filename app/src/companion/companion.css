@@ -30,6 +30,9 @@ html, body {
 
 /* The one bold element: the lens (styles in lens.css). */
 .deck { background: var(--pine); border-radius: var(--r-outer); padding: 20px; color: var(--mist); }
+.view-switch { display: inline-flex; gap: 4px; margin: 0 0 12px; padding: 3px; border-radius: 999px; background: var(--canopy); }
+.view-switch button { font: inherit; font-size: 13px; color: var(--on-pine-soft); background: transparent; border: 0; border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+.view-switch button[aria-pressed='true'] { background: var(--pine); color: var(--phosphor); }
 .chain { list-style: none; margin: 20px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .node { position: relative; background: var(--canopy); border-radius: var(--r-panel); padding: 10px 12px; border: 1px solid rgba(155, 234, 143, 0.12); transition: border-color 0.25s, color 0.25s; transition-delay: calc(var(--i) * 90ms); }
 .node + .node::before { content: ''; position: absolute; left: -13px; top: 50%; width: 12px; border-top: 1px dashed rgba(155, 234, 143, 0.35); }

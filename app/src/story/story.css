@@ -1,5 +1,6 @@
 @import '../lens.css';
 
+
 html, body {
   margin: 0;
   background: var(--mist);
@@ -18,20 +19,9 @@ a { color: inherit; }
 .pill { font-size: 15px; text-decoration: none; border: 1px solid var(--hair); border-radius: 999px; padding: 6px 14px; }
 .pill:hover { border-color: var(--ink); }
 
-/* Hero */
-.hero {
-  background: var(--pine); color: var(--mist); border-radius: var(--r-outer);
-  padding: clamp(28px, 6vw, 72px); display: grid; gap: 40px; align-items: center;
-}
-@media (min-width: 900px) { .hero { grid-template-columns: 1.05fr 1fr; } }
 h1 { font-size: clamp(36px, 4.4vw, 60px); line-height: 1.02; letter-spacing: -0.035em; font-weight: 600; margin: 0 0 24px; }
-.reveal > span { display: block; overflow: hidden; padding-bottom: 0.06em; }
-.reveal > span > span { display: inline-block; white-space: nowrap; animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.1, 1) both; }
-.reveal > span:nth-child(2) > span { animation-delay: 0.12s; }
-@keyframes rise { from { transform: translateY(105%); } to { transform: none; } }
 .lede { font-size: 18px; max-width: 34em; margin: 0 0 16px; color: rgba(238, 242, 236, 0.86); }
 .fine { font-size: 15px; margin: 0; color: var(--on-pine-soft); }
-.hero-lens .lens { box-shadow: 0 0 0 1px rgba(155, 234, 143, 0.18); }
 
 /* Pinned story */
 .story { margin-top: 72px; display: grid; gap: 32px; }
@@ -73,5 +63,42 @@ h1 { font-size: clamp(36px, 4.4vw, 60px); line-height: 1.02; letter-spacing: -0.
 .links { display: flex; gap: 20px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .reveal > span > span { animation: none; }
+  }
+
+/* Opening: wearing the glasses, then taking them off. --p goes 0 → 1 over the section's scroll. */
+.wear { --p: 0; position: relative; height: 260vh; width: 100vw; margin: -16px 0 0 calc(50% - 50vw); }
+.wear-stage { position: sticky; top: 0; height: 100vh; overflow: hidden; background: #05080b; }
+.wear-pov, .wear-pov .pov { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
+.wear .pov-frame { transform: scale(calc(1 + var(--p) * 0.9)); opacity: clamp(0, calc(1 - var(--p) * 1.8), 1); transform-origin: 50% 60%; }
+.wear .pov-hud { opacity: clamp(0, calc(1 - var(--p) * 2.4), 1); }
+.wear-tint { position: absolute; inset: 0; background: var(--pine); opacity: clamp(0, calc((var(--p) - 0.25) * 1.6), 0.88); pointer-events: none; }
+.wear-title {
+  position: absolute; left: 50%; top: 50%; width: min(880px, 88vw); color: var(--mist);
+  transform: translate(-50%, calc(-50% + (1 - clamp(0, (var(--p) - 0.4) * 3, 1)) * 40px));
+  opacity: clamp(0, calc((var(--p) - 0.4) * 3), 1);
 }
+.wordmark {
+  margin: 0 0 8px; font-weight: 600; font-size: clamp(64px, 12vw, 150px); line-height: 0.95; letter-spacing: -0.045em;
+  color: var(--phosphor); text-shadow: 0 0 14px rgba(155, 234, 143, 0.55), 0 0 48px rgba(155, 234, 143, 0.22);
+}
+.wear-title h1 { font-size: clamp(28px, 3.4vw, 44px); line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 18px; }
+.cue { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); margin: 0; font-size: 15px; color: rgba(238, 242, 236, 0.7); opacity: clamp(0, calc(1 - var(--p) * 5), 1); }
+
+/* One orchestrated load moment: the world comes into focus, then the display lights up. */
+.wear .pov-scene { animation: focus-in 1.4s ease-out both; }
+.wear .pov-hud > .pov-hud-inner { animation: hud-in 0.8s 1s ease-out both; }
+@keyframes focus-in { from { filter: blur(20px) saturate(0.5); } }
+@keyframes hud-in { from { opacity: 0; } }
+.wear .pov-scene { filter: blur(calc(4px + var(--p) * 16px)) saturate(calc(0.9 - var(--p) * 0.5)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .wear { height: auto; }
+  .wear-stage { position: relative; height: auto; display: grid; }
+  .wear-pov { position: relative; height: 70vh; }
+  .wear-pov .pov { position: relative; height: 70vh; }
+  .wear-tint, .cue { display: none; }
+  .wear-title { position: relative; left: auto; top: auto; transform: none; opacity: 1; margin: 0 auto; padding: 48px 20px; background: var(--pine); width: 100%; }
+}
+.story { margin-top: 56px; }
+
+@media (prefers-reduced-motion: reduce) { .wear .pov-scene, .wear .pov-hud > .pov-hud-inner { animation: none; } }

@@ -1,5 +1,6 @@
 import { coin, fmtQty, fmtUsd, type ChainStep, type InputKind, type MirrorData, type ScreenModel } from '@sidecar/shared'
 import { createLens } from './mirror'
+import { createPov } from '../pov/pov'
 import { clock, ruleStatus, ruleText } from './format'
 
 export interface CompanionHooks {
@@ -36,6 +37,10 @@ export function mountCompanion(root: HTMLElement, hooks: CompanionHooks) {
     </header>
     <main class="grid">
       <section class="deck" aria-label="Glasses">
+        <div class="view-switch" role="group" aria-label="View">
+          <button type="button" aria-pressed="true" data-view="lens">Lens</button>
+          <button type="button" aria-pressed="false" data-view="pov">Through the glasses</button>
+        </div>
         <div data-lens-slot></div>
         <ol class="chain" data-chain aria-label="Order progress"></ol>
         <div class="controls" data-controls hidden>
@@ -57,7 +62,17 @@ export function mountCompanion(root: HTMLElement, hooks: CompanionHooks) {
 
   const $ = (sel: string) => root.querySelector(sel) as HTMLElement
   const lens = createLens()
-  $('[data-lens-slot]').append(lens.frame)
+  const pov = createPov()
+  pov.el.classList.add('close')
+  const slot = $('[data-lens-slot]')
+  slot.append(lens.frame)
+  root.querySelectorAll<HTMLButtonElement>('[data-view]').forEach(b =>
+    b.addEventListener('click', () => {
+      const wearing = b.dataset.view === 'pov'
+      slot.replaceChildren(wearing ? pov.el : lens.frame)
+      root.querySelectorAll<HTMLButtonElement>('[data-view]').forEach(x => x.setAttribute('aria-pressed', String(x === b)))
+    }),
+  )
   const chain = $('[data-chain]')
 
   STEPS.forEach((s, i) => {
@@ -146,6 +161,7 @@ export function mountCompanion(root: HTMLElement, hooks: CompanionHooks) {
     onScreen(s: ScreenModel) {
       if (s.layout === 'exit') return
       lens.show(s)
+      pov.show(s)
     },
     onMirror(d: MirrorData) {
       const now = Date.now()

@@ -1,5 +1,6 @@
 import { renderScreen } from '@sidecar/shared'
 import { createLens } from '../companion/mirror'
+import { createPov } from '../pov/pov'
 import { hero, steps, type Frame } from './fixtures'
 import './story.css'
 
@@ -13,18 +14,18 @@ const screen = (f: Frame) => renderScreen(f.view, f.ctx)
 const link = (href: string, text: string) => (href ? `<a href="${href}">${text}</a>` : '')
 
 root.innerHTML = `
-  <header class="bar">
-    <span class="mark">Sidecar</span>
-    <a class="pill" href="#how">How it's built</a>
-  </header>
-
-  <section class="hero">
-    <div class="hero-copy">
-      <h1 class="reveal"><span><span>Your trading desk,</span></span> <span><span>when you leave it.</span></span></h1>
-      <p class="lede">Sidecar is a hands-free trading desk for Even G2 glasses. Tell it what to do before you step away. While you're out, every decision is one glance and one tap.</p>
-      <p class="fine">Built for the Heads Up hackathon. Exchanges and Stocks track. Bybit testnet only.</p>
+  <section class="wear" data-wear aria-label="Wearing Sidecar">
+    <div class="wear-stage">
+      <div class="wear-pov" data-pov></div>
+      <div class="wear-tint"></div>
+      <div class="wear-title">
+        <p class="wordmark">Sidecar</p>
+        <h1>Your trading desk, when you leave it.</h1>
+        <p class="lede">A hands-free trading desk for Even G2 glasses. Tell it what to do before you step away. While you're out, every decision is one glance and one tap.</p>
+        <p class="fine">Built for the Heads Up hackathon. Exchanges and Stocks track. Bybit testnet only.</p>
+      </div>
+      <p class="cue" data-cue>Scroll to take the glasses off</p>
     </div>
-    <div class="hero-lens" data-hero></div>
   </section>
 
   <section class="story" aria-label="How a trade happens while you're away">
@@ -70,9 +71,24 @@ root.innerHTML = `
     <span class="links">${link(REPO_URL, 'Source code')}${link(VIDEO_URL, 'Demo video')}<a href="/">Open the desk</a></span>
   </footer>`
 
-const heroLens = createLens('The desk card while away')
-root.querySelector('[data-hero]')!.append(heroLens.frame)
-heroLens.show(screen(hero))
+// Opening: you're wearing the glasses. The display cycles through a rule firing; scrolling takes the glasses off.
+const pov = createPov('Wearing the glasses: the display floats over the street')
+root.querySelector('[data-pov]')!.append(pov.el)
+const reel = [hero, steps[1].frame, steps[2].frame]
+let shot = 0
+pov.show(screen(reel[0]))
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+if (!still) setInterval(() => pov.show(screen(reel[(shot = (shot + 1) % reel.length)])), 2600)
+
+const wear = root.querySelector<HTMLElement>('[data-wear]')!
+const onScroll = () => {
+  const r = wear.getBoundingClientRect()
+  const p = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)))
+  wear.style.setProperty('--p', p.toFixed(3))
+}
+addEventListener('scroll', () => requestAnimationFrame(onScroll), { passive: true })
+onScroll()
+requestAnimationFrame(() => wear.classList.add('on'))
 
 // Mobile and reduced motion: each step carries its own lens.
 root.querySelectorAll<HTMLElement>('[data-step-lens]').forEach(el => {
