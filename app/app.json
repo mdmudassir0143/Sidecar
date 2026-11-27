@@ -7,7 +7,7 @@
   "entrypoint": "index.html",
   "permissions": [
     { "name": "g2-microphone", "desc": "Push-to-talk trading commands: audio is sent only while you hold the temple or ring." },
-    { "name": "network", "desc": "Connects to your own Sidecar server, which talks to Bybit testnet.", "whitelist": ["http://localhost:8787"] }
+    { "name": "network", "desc": "Connects to your own Sidecar server, which talks to Binance or Bybit testnet.", "whitelist": ["http://localhost:8787"] }
   ],
   "supported_languages": ["en"]
 }
