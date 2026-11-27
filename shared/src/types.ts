@@ -16,6 +16,19 @@ export interface Position {
   locked?: number
 }
 
+export type AlertDir = 'above' | 'below' | 'touch'
+
+/** A price alert: a note on the lens when a coin crosses a level. Never sends an order. */
+export interface PriceAlert {
+  id: string
+  symbol: Symbol
+  dir: AlertDir
+  price: number
+  createdAt: number
+  firedAt: number | null
+  firedPrice?: number
+}
+
 /** An order resting on the exchange (a limit waiting for its price). */
 export interface OpenOrder {
   id: string
@@ -41,6 +54,7 @@ export type Intent =
   | { kind: 'set_stop'; symbol: Symbol; price: number | 'breakeven' }
   | { kind: 'handoff'; minutes: number; rules: RuleSpec[] }
   | { kind: 'transfer'; usd: number }
+  | { kind: 'alert'; symbol: Symbol; dir: AlertDir; price: number }
   | { kind: 'flatten' }
   | { kind: 'cancel' }
   | { kind: 'status' }
@@ -159,6 +173,8 @@ export interface MirrorData {
   spot?: boolean
   /** Orders resting on the exchange, newest first. */
   openOrders?: OpenOrder[]
+  /** Price alerts, waiting and fired, newest first. */
+  alerts?: PriceAlert[]
 }
 
 export type ServerMsg =

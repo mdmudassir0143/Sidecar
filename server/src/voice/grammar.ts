@@ -16,6 +16,12 @@ const re = (s: string) => new RegExp(s)
 
 const N = '\\d+(?:\\.\\d+)?'
 const TRIGGER = '(?:at |for |(?:if|when|once) (?:it )?(?:(?:goes|gets|hits|reaches|rises|drops|falls|trades|is) )?(?:(?:up|down) )?(?:(?:to|above|below|over|under|at) )?)'
+// Alerts, the way people say them and Whisper writes them: "alert me when SOL goes above $80",
+// "set an alert for the SOL price at 80", "remind me when SOL falls below 70", "alert SOL above 80".
+const ALERT_LEAD = '(?:please )?(?:(?:set|create|add|make|put|place)(?: up)? (?:an? )?(?:price )?alert(?: for| on)?|alert(?: me)?|ping(?: me)?|tell me|notify(?: me)?|warn(?: me)?|let me know|remind me|give me a heads up)(?: when| if| once| that)?'
+const ALERT_VERB = '(?:(?:is|goes|gets|trades|moves|rises|climbs|jumps|drops|falls|dips|sinks)(?: back)?(?: up| down)?(?: above| over| below| under| to| at| past| beyond| through)?|above|over|below|under|at|hits|reaches|touches|crosses|gets to)'
+const ALERT = new RegExp(`^${ALERT_LEAD} (?:the )?(?<sym>[A-Z0-9]+USDT)(?: price)? (?<verb>${ALERT_VERB}) (?<price>${N})(?: dollars?| usdt| bucks)?$`)
+const alertDir = (verb: string) => /above|over|up|rises|climbs|jumps|past|beyond/.test(verb) ? 'above' : /below|under|down|drops|falls|dips|sinks/.test(verb) ? 'below' : 'touch'
 const LIMIT = new RegExp(
   `^(?:(?:place |put in |set )?(?:a )?limit )?(?<side>buy|long|go long|sell|short|go short)(?: limit)? (?<amt>${N})(?<dollars> dollars?(?: worth)?(?: of)?| of)? (?<sym>[A-Z0-9]+USDT)(?: limit)? ${TRIGGER}(?<price>${N})(?: limit)?$`,
 )
@@ -27,6 +33,12 @@ function matchOrder(s: string): Intent | null {
   if (/^(status|desk|show (me )?(my )?positions?)$/.test(s)) return { kind: 'status' }
   if (/^(i m back|i am back|im back|back|back at (my )?desk)$/.test(s)) return { kind: 'back' }
   if (/^((flatten|close|flat|exit) (everything|all|all positions|it all)|panic|flatten)$/.test(s)) return { kind: 'flatten' }
+
+  // Alerts: alert me when SOLUSDT goes above 80 · tell me if ETHUSDT drops below 1600 · ping me when BTCUSDT hits 70000
+  if ((m = s.match(ALERT))) {
+    const { sym, verb, price } = m.groups!
+    return { kind: 'alert', symbol: sym, dir: alertDir(verb), price: Number(price) }
+  }
 
   if ((m = s.match(re(`^move ${NUM}( dollars)?( usdt)?( from (the )?funding( account)?)? to (the )?trading( account)?$`)))) {
     return { kind: 'transfer', usd: Number(m[1]) }

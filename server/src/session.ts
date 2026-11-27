@@ -41,6 +41,8 @@ export class Session {
   mirrorExtra: () => Partial<MirrorData> = () => ({})
   /** Called whenever a view that may hide a waiting decision closes. */
   onIdle?: () => void
+  /** Sets a price alert from a spoken command (wired by wireAlerts). */
+  onAlert?: (spec: { symbol: string; dir: 'above' | 'below' | 'touch'; price: number }) => Promise<void>
 
   private clients = new Set<Client>()
   private holder: Client | null = null

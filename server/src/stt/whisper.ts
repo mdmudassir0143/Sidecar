@@ -22,7 +22,7 @@ export function isJunk(text: string): boolean {
 }
 
 // Biases recognition toward the command vocabulary (coin names, verbs, numbers).
-const PROMPT = 'Trading commands: buy, sell, long, short, trim, close, flatten everything, stop at, break even, away one hour, below, above, take half. Ethereum, ETH, Bitcoin, BTC, Solana, SOL.'
+const PROMPT = 'Trading commands: buy, sell, long, short, trim, close, flatten everything, stop at, break even, away one hour, below, above, take half, alert me when SOL goes above 80, drops below. Ethereum, ETH, Bitcoin, BTC, Solana, SOL.'
 
 export function whisperArgs(model: string, input: string, out: string): string[] {
   return ['-m', model, '-f', input, '-oj', '-of', out, '-np', '-l', 'en', '--prompt', PROMPT]

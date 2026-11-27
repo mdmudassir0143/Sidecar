@@ -5,7 +5,8 @@ import { toSymbol } from './normalize'
 
 // The LLM may only draft simple single-step intents; handoffs must come from the grammar.
 const draft = z.object({
-  kind: z.enum(['open', 'limit', 'reduce', 'set_stop', 'cancel', 'status']),
+  kind: z.enum(['open', 'limit', 'reduce', 'set_stop', 'alert', 'cancel', 'status']),
+  dir: z.enum(['above', 'below', 'touch']).optional(),
   symbol: z.string().optional(),
   side: z.enum(['Buy', 'Sell']).optional(),
   qty: z.number().positive().optional(),
@@ -17,7 +18,8 @@ const draft = z.object({
 const SCHEMA = {
   type: 'object',
   properties: {
-    kind: { type: 'string', enum: ['open', 'limit', 'reduce', 'set_stop', 'cancel', 'status', 'unknown'] },
+    kind: { type: 'string', enum: ['open', 'limit', 'reduce', 'set_stop', 'alert', 'cancel', 'status', 'unknown'] },
+    dir: { type: 'string', enum: ['above', 'below', 'touch'], description: 'for alert: above, below, or touch (reaches the level)' },
     symbol: { type: 'string', description: 'coin ticker such as ETH, BTC, SOL' },
     side: { type: 'string', enum: ['Buy', 'Sell'] },
     qty: { type: 'number' },
@@ -34,6 +36,7 @@ kinds:
 - limit: buy or sell at a price level: "at 70", "if it goes to 70", "when it hits 70", "once it drops to 1650". That number is the price, never usd. Amount in coins -> qty, in dollars -> usd.
 - reduce: close part or all of ONE position. fraction 1 = all, 0.5 = half.
 - set_stop: stop loss at a price.
+- alert: tell me when a coin crosses a price; no order. dir "above", "below", or "touch" when no direction is said.
 - cancel, status.
 - unknown: anything else, anything about several coins, or anything unclear.
 Never invent numbers that were not said.
@@ -44,6 +47,7 @@ Examples:
 "buy 200 dollars of eth when it drops to 1650" -> {"kind":"limit","symbol":"ETH","side":"Buy","usd":200,"price":1650}
 "dump half my solana" -> {"kind":"reduce","symbol":"SOL","fraction":0.5}
 "put my eth stop at 3050" -> {"kind":"set_stop","symbol":"ETH","price":3050}
+"give me a heads up if solana gets past 80" -> {"kind":"alert","symbol":"SOL","dir":"above","price":80}
 "what a nice day" -> {"kind":"unknown"}`
 
 export async function llmDraft(text: string, cfg: Pick<Config, 'ollamaUrl' | 'ollamaModel'>, fetchFn: typeof fetch = fetch): Promise<Intent | null> {
@@ -80,6 +84,7 @@ export async function llmDraft(text: string, cfg: Pick<Config, 'ollamaUrl' | 'ol
   if (!symbol) return null
   if (d.kind === 'reduce') return { kind: 'reduce', symbol, fraction: d.fraction ?? 1 }
   if (d.kind === 'set_stop') return d.price ? { kind: 'set_stop', symbol, price: d.price } : null
+  if (d.kind === 'alert') return d.price ? { kind: 'alert', symbol, dir: d.dir ?? 'touch', price: d.price } : null
   if (!d.side || (!d.qty && !d.usd)) return null
   if (d.kind === 'limit') {
     if (!d.price) return null

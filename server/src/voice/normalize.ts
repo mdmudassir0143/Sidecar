@@ -7,9 +7,9 @@ const TENS: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fifty:
 const SCALES: Record<string, number> = { hundred: 100, thousand: 1000, k: 1000 }
 
 const ALIASES: Record<string, string> = {
-  eth: 'ETH', ether: 'ETH', ethereum: 'ETH', etherium: 'ETH', ethe: 'ETH',
+  eth: 'ETH', ether: 'ETH', ethereum: 'ETH', etherium: 'ETH', ethe: 'ETH', eath: 'ETH', ethereal: 'ETH',
   btc: 'BTC', bitcoin: 'BTC', bitcoins: 'BTC',
-  sol: 'SOL', solana: 'SOL', soul: 'SOL',
+  sol: 'SOL', solana: 'SOL', soul: 'SOL', sole: 'SOL', solano: 'SOL', salana: 'SOL', solona: 'SOL', solanna: 'SOL',
   doge: 'DOGE', dogecoin: 'DOGE', xrp: 'XRP', ripple: 'XRP', bnb: 'BNB', ada: 'ADA', cardano: 'ADA',
   avax: 'AVAX', link: 'LINK', chainlink: 'LINK', ton: 'TON', sui: 'SUI', arb: 'ARB', hype: 'HYPE',
 }
@@ -70,6 +70,7 @@ export function normalize(text: string): string {
   s = s.replace(/(\d),(?=\d{3}\b)/g, '$1') // 3,100 → 3100
   s = s.replace(/\$\s?(\d+(?:\.\d+)?)/g, '$1 dollars')
   s = s.replace(/(\d+(?:\.\d+)?)\s?%/g, '$1 percent')
+  s = s.replace(/\bbit coins?\b/g, 'bitcoin') // Whisper sometimes splits the word
   s = s.replace(/[’']/g, ' ')
   s = s.replace(/(\d)\.(?!\d)/g, '$1') // sentence-final dot after a number
   s = s.replace(/,/g, ' , ')

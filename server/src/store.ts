@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
-import type { ArmedRule, Decision, LogEntry } from '@sidecar/shared'
+import type { ArmedRule, Decision, LogEntry, PriceAlert } from '@sidecar/shared'
 
 export class Store {
   private db: DatabaseSync
@@ -11,6 +11,7 @@ export class Store {
       CREATE TABLE IF NOT EXISTS rules (id TEXT PRIMARY KEY, expires_at INTEGER, fired_at INTEGER, disarmed INTEGER DEFAULT 0, json TEXT);
       CREATE TABLE IF NOT EXISTS decisions (id TEXT PRIMARY KEY, status TEXT, json TEXT);
       CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT);
+      CREATE TABLE IF NOT EXISTS alerts (id TEXT PRIMARY KEY, created_at INTEGER, json TEXT);
     `)
   }
 
@@ -73,6 +74,20 @@ export class Store {
   getDecision(id: string): Decision | null {
     const row = this.db.prepare('SELECT json FROM decisions WHERE id = ?').get(id) as { json: string } | undefined
     return row ? JSON.parse(row.json) : null
+  }
+
+  saveAlert(a: PriceAlert): void {
+    this.db.prepare('INSERT OR REPLACE INTO alerts (id, created_at, json) VALUES (?, ?, ?)').run(a.id, a.createdAt, JSON.stringify(a))
+  }
+
+  /** Newest first. */
+  alerts(): PriceAlert[] {
+    const rows = this.db.prepare('SELECT json FROM alerts ORDER BY created_at DESC, rowid DESC').all() as { json: string }[]
+    return rows.map(r => JSON.parse(r.json))
+  }
+
+  deleteAlert(id: string): boolean {
+    return Number(this.db.prepare('DELETE FROM alerts WHERE id = ?').run(id).changes) > 0
   }
 
   getSetting(k: string): string | null {

@@ -17,6 +17,8 @@ export async function routeParse(session: Session, r: ParseResult): Promise<void
     case 'set_stop':
     case 'transfer':
       return session.prepareAndConfirm(i, 'voice', r.source === 'llm')
+    case 'alert':
+      return session.onAlert ? session.onAlert(i) : session.show({ v: 'message', text: 'Alerts are not set up on this server' })
     case 'handoff':
       session.setChain('confirm')
       return session.show({ v: 'handoff_review', minutes: i.minutes, rules: i.rules })
