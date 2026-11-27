@@ -2,6 +2,7 @@ import { renderScreen } from '@sidecar/shared'
 import { createLens } from '../companion/mirror'
 import { createPov } from '../pov/pov'
 import { frames, type Frame } from './fixtures'
+import { createWorn } from './worn'
 import '@fontsource/geist-sans/400.css'
 import '@fontsource/geist-sans/500.css'
 import '@fontsource/geist-sans/600.css'
@@ -21,6 +22,8 @@ document.querySelectorAll<HTMLElement>('[data-pov]').forEach(slot => {
   slot.append(pov.el)
   pov.show(screen(frames[slot.dataset.pov as keyof typeof frames]))
 })
+
+document.querySelectorAll<HTMLElement>('[data-worn]').forEach(slot => slot.append(createWorn()))
 
 document.querySelectorAll<HTMLElement>('[data-lens]').forEach(slot => {
   const lens = createLens()

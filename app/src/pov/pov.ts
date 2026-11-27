@@ -9,7 +9,7 @@ function rand(seed: number) {
 }
 
 /** An evening street, out of focus: what the wearer sees behind the display. Drawn in code. */
-function sceneSvg(): string {
+export function sceneSvg(): string {
   const r = rand(7)
   const bokeh = Array.from({ length: 70 }, () => {
     const warm = r() > 0.35

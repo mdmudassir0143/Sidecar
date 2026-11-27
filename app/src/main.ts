@@ -15,7 +15,10 @@ const HTTP = BASE.replace(/^ws/, 'http').replace(/\/ws$/, '')
 let seq: number | undefined
 
 const timeout = (ms: number) => new Promise<null>(r => setTimeout(() => r(null), ms))
-const bridge: EvenAppBridge | null = await Promise.race([waitForEvenAppBridge(), timeout(1500)])
+const found: EvenAppBridge | null = await Promise.race([waitForEvenAppBridge(), timeout(1500)])
+// The SDK hands out a bridge in any browser; it only reaches glasses when the Even App (or simulator)
+// WebView injects flutter_inappwebview. Without it, this is a desktop browser: wire the on-screen controls.
+const bridge = found && (window as { flutter_inappwebview?: unknown }).flutter_inappwebview ? found : null
 const lens = bridge ? new LensDriver(bridge) : null
 
 // Without glasses, the browser mic is push-to-talk.
