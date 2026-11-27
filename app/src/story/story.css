@@ -72,9 +72,10 @@ p { margin: 0; }
 .glasses { position: relative; margin: 0; transform: translateX(calc(var(--p) * -28%)) scale(calc(1 + var(--p) * 0.28)) rotate(calc(var(--p) * -2deg)); transform-origin: 60% 40%; }
 .glasses img { width: 100%; height: auto; filter: drop-shadow(0 50px 50px rgba(22, 26, 23, 0.2)) drop-shadow(0 10px 12px rgba(22, 26, 23, 0.12)); }
 .glint { position: absolute; border-radius: 50%; color: var(--display); background: radial-gradient(closest-side, rgba(9, 20, 13, 0.42), rgba(9, 20, 13, 0.16) 70%, rgba(9, 20, 13, 0) 100%); text-shadow: 0 0 1px rgba(141, 240, 124, 0.9), 0 0 10px rgba(141, 240, 124, 0.55), 0 0 26px rgba(141, 240, 124, 0.25); }
-.glint--l { left: 38.5%; top: 13%; width: 20%; height: 44%; transform: rotate(-5deg); }
-.glint--r { left: 73.8%; top: 25%; width: 15.5%; height: 38%; transform: rotate(-3deg) skewY(4deg); }
-.glint--r .glint__s { transform: perspective(500px) rotateY(-24deg) scale(0.9); }
+.glint--l { left: 36.5%; top: 9.1%; width: 24.2%; height: 52.6%; transform: rotate(6deg); }
+.glint--r { left: 71.65%; top: 19%; width: 20.1%; height: 48.8%; transform: rotate(6deg); }
+/* The far lens is turned away: same display, narrower. */
+.glint--r .glint__s { transform: scaleX(0.84); }
 .glint__s { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; gap: 2px; opacity: 0; filter: blur(3px); transition: opacity 0.45s, filter 0.45s; }
 .glint__s.on { opacity: 1; filter: none; }
 .glint .sm { font-size: clamp(8px, 0.7vw, 11px); opacity: 0.85; white-space: nowrap; }
