@@ -1,4 +1,4 @@
-import type { Position } from '@sidecar/shared'
+import type { OpenOrder, Position } from '@sidecar/shared'
 import type { BybitGateway, Instrument, LimitOrder, MarketOrder, PlaceResult } from './gateway'
 
 /** In-memory gateway for tests and offline demos. */
@@ -33,6 +33,18 @@ export class FakeGateway implements BybitGateway {
     this.failNext = null
     return { ok: false, orderId: null, error }
   }
+  openList: OpenOrder[] = []
+  openFails = false
+  async openOrders(): Promise<OpenOrder[]> {
+    if (this.openFails) throw new Error('openOrders failed')
+    return this.openList.map(o => ({ ...o }))
+  }
+  async cancelOrder(symbol: string, id: string): Promise<PlaceResult> {
+    const before = this.openList.length
+    this.openList = this.openList.filter(o => !(o.symbol === symbol && o.id === id))
+    return this.openList.length < before ? { ok: true, orderId: id, error: null } : { ok: false, orderId: id, error: 'Unknown order sent.' }
+  }
+
   limits: LimitOrder[] = []
   async placeLimit(o: LimitOrder): Promise<PlaceResult> {
     const f = this.fail()

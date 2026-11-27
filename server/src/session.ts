@@ -1,4 +1,5 @@
-import { actionItems, renderScreen, type ChainStep, type InputKind, type MirrorData, type Position, type ScreenModel, type ServerMsg, type View } from '@sidecar/shared'
+import { z } from 'zod'
+import { actionItems, coin, renderScreen, type ChainStep, type InputKind, type MirrorData, type OpenOrder, type Position, type ScreenModel, type ServerMsg, type View } from '@sidecar/shared'
 import type { BybitGateway } from './bybit/gateway'
 import type { PriceBook } from './market'
 import type { Store } from './store'
@@ -23,6 +24,7 @@ const AUTO_RETURN_MS = 4000
 export class Session {
   view: View = { v: 'desk', index: 0 }
   positions: Position[] = []
+  private open: OpenOrder[] = []
   chain: ChainStep = 'idle'
   /** Increments whenever a new card is shown; inputs echo it so a tap never lands on a card the user didn't see. */
   seq = 0
@@ -85,7 +87,9 @@ export class Session {
   }
 
   async refreshPositions(): Promise<void> {
-    this.positions = await this.d.gw.positions()
+    const [positions, open] = await Promise.all([this.d.gw.positions(), this.d.gw.openOrders().catch(() => null)])
+    this.positions = positions
+    if (open) this.open = open // a failed fetch keeps the last list rather than showing none
     if (this.view.v === 'desk' && this.view.index > this.positions.length) this.view = { v: 'desk', index: 0 }
     if (this.view.v === 'desk') this.render()
     else this.pushMirror()
@@ -105,6 +109,7 @@ export class Session {
       positions: this.positions,
       rules: this.d.store.sessionRules(),
       log: this.d.store.recentLog(20),
+      openOrders: this.open,
       tilt: { score: 0, lockedUntil: null, history: [] },
       chain: this.chain,
       connected: { bybit: true, telegram: false },
@@ -116,6 +121,15 @@ export class Session {
   setChain(step: ChainStep): void {
     this.chain = step
     this.pushMirror()
+  }
+
+  /** Cancels one resting order (from the phone page), logs it and refreshes the list. */
+  async cancelOrder(symbol: string, id: string): Promise<{ ok: boolean; error: string | null }> {
+    const r = await this.d.gw.cancelOrder(symbol, id).catch(e => ({ ok: false, orderId: id, error: (e as Error).message }))
+    const c = coin(symbol)
+    this.d.store.log({ at: this.d.clock(), origin: 'tap', text: r.ok ? `CANCEL ${c} order ${id}` : `CANCEL ${c} order ${id} failed: ${r.error}`, orderId: id, ok: r.ok })
+    await this.refreshPositions().catch(() => this.pushMirror())
+    return { ok: r.ok, error: r.ok ? null : r.error }
   }
 
   pushMirror(): void {
@@ -279,4 +293,16 @@ export class Session {
     this.show({ v: 'result', ok: res.ok, title: res.ok ? (res.order.action === 'market' ? 'Filled' : res.order.action === 'limit' ? 'Placed' : 'Done') : 'Not sent', detail })
     void this.refreshPositions().catch(() => {})
   }
+}
+
+const CancelBody = z.object({ symbol: z.string().regex(/^[A-Z0-9]+USDT$/), id: z.string().min(1).max(64) })
+
+/** The phone page cancels a resting order here. */
+export function orderRoutes(app: import('fastify').FastifyInstance, session: Pick<Session, 'cancelOrder'>): void {
+  app.post('/orders/cancel', async (req, reply) => {
+    const parsed = CancelBody.safeParse(req.body)
+    if (!parsed.success) return reply.code(400).send({ error: 'Name the pair and the order id.' })
+    const r = await session.cancelOrder(parsed.data.symbol, parsed.data.id)
+    return r.ok ? r : reply.code(502).send({ error: r.error ?? 'Cancel failed' })
+  })
 }

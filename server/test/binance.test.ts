@@ -46,7 +46,7 @@ describe('BinanceSpot gateway', () => {
       'GET /api/v3/ticker/price': [{ symbol: 'ETHUSDT', price: '3200.5' }],
     })
     const g = new BinanceSpot({ key: 'k', secret: 's', symbols, fetch: fn, now: () => 1 })
-    expect(await g.positions()).toEqual([{ symbol: 'ETHUSDT', side: 'Buy', size: 0.5, avgPrice: 3200.5, markPrice: 3200.5, unrealisedPnl: 0, stopLoss: null, liqPrice: null }])
+    expect(await g.positions()).toEqual([{ symbol: 'ETHUSDT', side: 'Buy', size: 0.5, avgPrice: 3200.5, markPrice: 3200.5, unrealisedPnl: 0, stopLoss: null, liqPrice: null, locked: 0 }])
   })
 
   it('signs private requests and sends the key header', async () => {

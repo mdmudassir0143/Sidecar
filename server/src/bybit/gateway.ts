@@ -1,4 +1,4 @@
-import type { Position, Side } from '@sidecar/shared'
+import type { OpenOrder, Position, Side } from '@sidecar/shared'
 
 export interface Instrument { symbol: string; qtyStep: number; minQty: number; tickSize: number }
 export interface PlaceResult { ok: boolean; orderId: string | null; error: string | null }
@@ -12,6 +12,9 @@ export interface BybitGateway {
   /** Good till cancelled. Price is rounded to the tick by the gateway. */
   placeLimit(o: LimitOrder): Promise<PlaceResult>
   cancelAll(): Promise<void>
+  /** Resting orders on the watched markets, newest first. */
+  openOrders(): Promise<OpenOrder[]>
+  cancelOrder(symbol: string, id: string): Promise<PlaceResult>
   setStop(symbol: string, price: number): Promise<PlaceResult>
   /** 'hedge' is also returned when the mode can't be read (no positions): switching is idempotent. */
   positionMode(): Promise<'one-way' | 'hedge'>

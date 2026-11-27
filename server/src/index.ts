@@ -10,7 +10,7 @@ import { ensureOneWay, type BybitGateway } from './bybit/gateway'
 import { FakeGateway } from './bybit/fake'
 import { PriceBook, startFeed } from './market'
 import { Orders } from './orders'
-import { Session } from './session'
+import { Session, orderRoutes } from './session'
 import { wireVoice } from './voice/capture'
 import { transcribe } from './stt/whisper'
 import { parse } from './voice/parse'
@@ -89,6 +89,6 @@ if (!telegram) console.log('Telegram off: add TELEGRAM_BOT_TOKEN to server/.env 
 session.mirrorExtra = () => ({ connected: { bybit: true, telegram: telegram?.connected() ?? false }, mode: config.paper ? 'paper' : 'testnet', venue: config.paper ? 'Paper account' : venue, spot })
 wireTilt(session, tilt, orders)
 
-const app = await buildHttp({ config, onClient: c => session.attach(c), routes: a => tiltRoutes(a, tilt, () => session.pushMirror()) })
+const app = await buildHttp({ config, onClient: c => session.attach(c), routes: a => { orderRoutes(a, session); tiltRoutes(a, tilt, () => session.pushMirror()) } })
 await app.listen({ port: config.port, host: config.host })
 console.log(`Sidecar server on http://localhost:${config.port} (${config.paper ? `paper, prices from ${venue}` : venue})`)

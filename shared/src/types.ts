@@ -12,6 +12,20 @@ export interface Position {
   unrealisedPnl: number
   stopLoss: number | null
   liqPrice: number | null
+  /** Spot only: coins held in open orders, not counted in `size`. */
+  locked?: number
+}
+
+/** An order resting on the exchange (a limit waiting for its price). */
+export interface OpenOrder {
+  id: string
+  symbol: Symbol
+  side: Side
+  type: string
+  price: number
+  qty: number
+  filled: number
+  createdAt: number
 }
 
 export type RuleSpec =
@@ -143,6 +157,8 @@ export interface MirrorData {
   venue?: string
   /** Spot exchange: holdings, not long/short positions. */
   spot?: boolean
+  /** Orders resting on the exchange, newest first. */
+  openOrders?: OpenOrder[]
 }
 
 export type ServerMsg =

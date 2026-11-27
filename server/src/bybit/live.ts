@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { RestClientV5, WebsocketClient } from 'bybit-api'
-import type { Position } from '@sidecar/shared'
+import type { Position, OpenOrder } from '@sidecar/shared'
 import type { BybitGateway, Instrument, LimitOrder, MarketOrder, PlaceResult } from './gateway'
 
 const CATEGORY = 'linear' as const
@@ -86,6 +86,23 @@ export class LiveGateway implements BybitGateway {
       return r.retCode === 0 ? { ok: true, orderId: r.result.orderId, error: null } : { ok: false, orderId: null, error: r.retMsg }
     } catch (e) {
       return { ok: false, orderId: null, error: (e as Error).message ?? 'Bybit request failed' }
+    }
+  }
+
+  async openOrders(): Promise<OpenOrder[]> {
+    const r = await this.rest.getActiveOrders({ category: CATEGORY, settleCoin: 'USDT' })
+    if (r.retCode !== 0) throw new Error(r.retMsg)
+    return (r.result.list as { orderId: string; symbol: string; side: 'Buy' | 'Sell'; orderType: string; price: string; qty: string; cumExecQty: string; createdTime: string }[])
+      .map(o => ({ id: o.orderId, symbol: o.symbol, side: o.side, type: o.orderType, price: Number(o.price), qty: Number(o.qty), filled: Number(o.cumExecQty), createdAt: Number(o.createdTime) }))
+      .sort((a, b) => b.createdAt - a.createdAt)
+  }
+
+  async cancelOrder(symbol: string, id: string): Promise<PlaceResult> {
+    try {
+      const r = await this.rest.cancelOrder({ category: CATEGORY, symbol, orderId: id })
+      return r.retCode === 0 ? { ok: true, orderId: id, error: null } : { ok: false, orderId: id, error: r.retMsg }
+    } catch (e) {
+      return { ok: false, orderId: id, error: (e as Error).message ?? 'Bybit request failed' }
     }
   }
 

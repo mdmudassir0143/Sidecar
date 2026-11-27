@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto'
-import type { Position } from '@sidecar/shared'
+import type { OpenOrder, Position } from '@sidecar/shared'
 import type { BybitGateway as Gateway, Instrument, LimitOrder, MarketOrder, PlaceResult } from '../bybit/gateway'
 
 /** Binance Spot TESTNET only. Never pointed at the live exchange. */
@@ -77,7 +77,7 @@ export class BinanceSpot implements Gateway {
     return held.map(({ symbol, b }) => {
       const p = Number(prices.find(x => x.symbol === symbol)?.price ?? 0)
       // Spot keeps no entry price for coins it was given, so the mark stands in and the PnL starts at zero.
-      return { symbol, side: 'Buy' as const, size: Number(b!.free), avgPrice: p, markPrice: p, unrealisedPnl: 0, stopLoss: null, liqPrice: null }
+      return { symbol, side: 'Buy' as const, size: Number(b!.free), avgPrice: p, markPrice: p, unrealisedPnl: 0, stopLoss: null, liqPrice: null, locked: Number(b!.locked) || 0 }
     })
   }
 
@@ -108,6 +108,23 @@ export class BinanceSpot implements Gateway {
       return { ok: true, orderId: String(r.orderId), error: null }
     } catch (e) {
       return { ok: false, orderId: null, error: (e as Error).message }
+    }
+  }
+
+  async openOrders(): Promise<OpenOrder[]> {
+    const list = await this.call<{ symbol: string; orderId: number; price: string; origQty: string; executedQty: string; type: string; side: string; time: number }[]>('GET', '/api/v3/openOrders', {}, true)
+    return list
+      .filter(o => this.o.symbols.includes(o.symbol))
+      .map(o => ({ id: String(o.orderId), symbol: o.symbol, side: o.side === 'BUY' ? 'Buy' as const : 'Sell' as const, type: o.type.charAt(0) + o.type.slice(1).toLowerCase().replace(/_/g, ' '), price: Number(o.price), qty: Number(o.origQty), filled: Number(o.executedQty), createdAt: o.time }))
+      .sort((a, b) => b.createdAt - a.createdAt)
+  }
+
+  async cancelOrder(symbol: string, id: string): Promise<PlaceResult> {
+    try {
+      await this.call('DELETE', '/api/v3/order', { symbol, orderId: id }, true)
+      return { ok: true, orderId: id, error: null }
+    } catch (e) {
+      return { ok: false, orderId: id, error: (e as Error).message }
     }
   }
 
