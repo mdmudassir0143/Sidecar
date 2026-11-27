@@ -87,12 +87,13 @@ session.start()
 const panic = new Panic({ gw, orders })
 wirePanic(session, panic)
 
-const telegram = config.telegramToken ? startTelegram({ token: config.telegramToken, store, decisions, session, orders, rules, panic, tilt: () => tilt.state() }) : null
+const telegram = config.telegramToken ? startTelegram({ token: config.telegramToken, store, decisions, session, orders, rules, panic, tilt: () => tilt.state(), spot }) : null
 if (!telegram) console.log('Telegram off: add TELEGRAM_BOT_TOKEN to server/.env to get rule hits on your phone')
 session.mirrorExtra = () => ({ connected: { bybit: true, telegram: telegram?.connected() ?? false }, mode: config.paper ? 'paper' : 'testnet', venue: config.paper ? 'Paper account' : venue, spot })
 wireTilt(session, tilt, orders)
 wireAlerts(session, alerts) // after mirrorExtra and wireHandoff: it chains onto both
 alerts.onFire((a, price) => void telegram?.notify(`Alert: ${alertText(a)}, now ${fmtPrice(price)}`))
+alerts.onAdd((a, now) => void telegram?.notify(`Alert set: ${alertText(a)}${now !== null ? ` (now ${fmtPrice(now)})` : ''}. I'll message you when it happens.`))
 
 const app = await buildHttp({ config, onClient: c => session.attach(c), routes: a => { handoffRoutes(a, session); orderRoutes(a, session); alertRoutes(a, alerts, () => session.pushMirror()); tiltRoutes(a, tilt, () => {
   // Lifting the lock early also clears the TILT LOCK card from the lens.

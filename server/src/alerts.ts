@@ -8,6 +8,7 @@ import type { Session } from './session'
 export interface AlertsDeps { store: Store; book: PriceBook; clock: () => number }
 export type AlertSpec = { symbol: string; dir: AlertDir; price: number }
 type FireCb = (a: PriceAlert, price: number) => void
+type AddCb = (a: PriceAlert, now: number | null) => void
 
 const WORD: Record<AlertDir, string> = { above: 'goes above', below: 'drops below', touch: 'touches' }
 export const alertText = (a: AlertSpec) => `${coin(a.symbol)} ${WORD[a.dir]} ${fmtPrice(a.price)}`
@@ -20,6 +21,7 @@ const hitText = (a: AlertSpec) => `${coin(a.symbol)} ${a.dir === 'touch' ? 'at' 
  */
 export class Alerts {
   private fire: FireCb[] = []
+  private added: AddCb[] = []
   /** Last price seen per touch alert, to detect the crossing. */
   private ref = new Map<string, number>()
 
@@ -29,6 +31,11 @@ export class Alerts {
 
   onFire(cb: FireCb): void {
     this.fire.push(cb)
+  }
+
+  /** Called with each new alert and the price when it was set (null before the first tick). */
+  onAdd(cb: AddCb): void {
+    this.added.push(cb)
   }
 
   list(): PriceAlert[] {
@@ -50,6 +57,7 @@ export class Alerts {
     const alert: PriceAlert = { id: randomUUID(), symbol: spec.symbol, dir: spec.dir, price: spec.price, createdAt: now, firedAt: null }
     this.d.store.saveAlert(alert)
     if (last !== null) this.ref.set(alert.id, last)
+    this.added.forEach(cb => cb(alert, last))
     return { alert }
   }
 

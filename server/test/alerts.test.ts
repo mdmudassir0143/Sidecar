@@ -54,6 +54,15 @@ describe('Alerts', () => {
     expect(alerts.add({ symbol: 'SOLUSDT', dir: 'below', price: 75 })).toEqual({ error: 'SOL is already below 75.00 (now 73.19)' })
     expect(alerts.add({ symbol: 'SOLUSDT', dir: 'above', price: 0 })).toEqual({ error: 'Set a price above 0' })
   })
+  it('tells listeners when an alert is set, with the price then', () => {
+    const { alerts, tick } = setup()
+    tick('SOLUSDT', 71.8)
+    const set: string[] = []
+    alerts.onAdd((a, now) => set.push(`${a.symbol} ${a.dir} ${a.price} @ ${now}`))
+    alerts.add({ symbol: 'SOLUSDT', dir: 'touch', price: 65 })
+    alerts.add({ symbol: 'SOLUSDT', dir: 'above', price: 70 }) // refused: already above, so no note
+    expect(set).toEqual(['SOLUSDT touch 65 @ 71.8'])
+  })
   it('survives a restart and can be removed', () => {
     const store = new Store(':memory:')
     const book = new PriceBook()

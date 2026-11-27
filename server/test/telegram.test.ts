@@ -23,6 +23,11 @@ describe('telegram text', () => {
     expect(t).toContain('ETH long 0.5  +$50.00')
     expect(t).toContain('Away 60m, 2 rules armed')
   })
+  it('on spot, says what you hold and its worth, not long and P&L', () => {
+    const t = statusText([{ symbol: 'BTCUSDT', side: 'Buy', size: 0.5, avgPrice: 0, markPrice: 59844, unrealisedPnl: 0, stopLoss: null, liqPrice: null }], null, 0, undefined, true)
+    expect(t).toContain('BTC 0.5 held  $29,922')
+    expect(t).not.toContain('long')
+  })
 })
 
 describe('parseCallback', () => {

@@ -29,9 +29,13 @@ export function statusText(
   away: { until: number; armed: number } | null,
   now: number,
   tilt?: { score: number; lockedUntil: number | null },
+  spot = false,
 ): string {
+  // Spot holds coins: say how much and what it is worth. Futures: side, size and P&L.
   const lines = positions.length
-    ? positions.map(p => `${coin(p.symbol)} ${p.side === 'Buy' ? 'long' : 'short'} ${fmtQty(p.size)}  ${fmtUsd(p.unrealisedPnl)}`)
+    ? positions.map(p => spot
+      ? `${coin(p.symbol)} ${fmtQty(p.size)} held  ${usd(p.size * p.markPrice)}`
+      : `${coin(p.symbol)} ${p.side === 'Buy' ? 'long' : 'short'} ${fmtQty(p.size)}  ${fmtUsd(p.unrealisedPnl)}`)
     : ['No open positions']
   lines.push(away ? `Away ${Math.ceil((away.until - now) / 60_000)}m, ${away.armed} rule${away.armed === 1 ? '' : 's'} armed` : 'At desk, no rules armed')
   if (tilt) {
@@ -89,6 +93,8 @@ export interface TelegramDeps {
   rules: Rules
   panic?: PanicLike
   tilt?: () => { score: number; lockedUntil: number | null }
+  /** Spot exchange: /status shows holdings, not long/short and P&L. */
+  spot?: boolean
 }
 
 export interface TelegramHandle {
@@ -137,7 +143,7 @@ export function startTelegram(d: TelegramDeps): TelegramHandle {
     await next()
   })
 
-  bot.command('status', ctx => ctx.reply(statusText(d.session.positions, d.rules.away(), Date.now(), d.tilt?.())))
+  bot.command('status', ctx => ctx.reply(statusText(d.session.positions, d.rules.away(), Date.now(), d.tilt?.(), d.spot)))
 
   bot.command('back', async ctx => {
     d.session.onBack?.()
