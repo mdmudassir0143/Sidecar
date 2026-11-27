@@ -16,7 +16,7 @@ const STEPS: { key: Exclude<ChainStep, 'idle' | 'rejected'>; label: string; hint
   { key: 'hear', label: 'Hear', hint: 'Push-to-talk audio' },
   { key: 'parse', label: 'Parse', hint: 'Local Whisper and grammar' },
   { key: 'confirm', label: 'Confirm', hint: 'One tap on the glasses' },
-  { key: 'filled', label: 'Filled', hint: 'Bybit testnet' },
+  { key: 'filled', label: 'Filled', hint: 'Exchange testnet' },
 ]
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) => {
