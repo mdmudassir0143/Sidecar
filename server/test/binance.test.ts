@@ -90,3 +90,16 @@ describe('BinanceSpot gateway', () => {
     expect(calls.filter(c => c.init?.method === 'DELETE')).toHaveLength(3)
   })
 })
+
+describe('BinanceSpot price polling', () => {
+  it('reads current prices for the watched symbols, so a quiet testnet market still counts as live', async () => {
+    const { fn, calls } = fakeFetch({ 'GET /api/v3/ticker/price': [{ symbol: 'ETHUSDT', price: '1740.12' }, { symbol: 'SOLUSDT', price: '0' }] })
+    const g = new BinanceSpot({ key: 'k', secret: 's', symbols: ['ETHUSDT', 'SOLUSDT'], fetch: fn, now: () => 1 })
+    expect(await g.pollPrices(['ETHUSDT', 'SOLUSDT'])).toEqual([['ETHUSDT', 1740.12]])
+    expect(decodeURIComponent(calls[0].url)).toContain('symbols=["ETHUSDT","SOLUSDT"]')
+  })
+  it('returns nothing (no throw) when the request fails', async () => {
+    const g = new BinanceSpot({ key: 'k', secret: 's', symbols: ['ETHUSDT'], fetch: fakeFetch({}).fn, now: () => 1 })
+    expect(await g.pollPrices(['ETHUSDT'])).toEqual([])
+  })
+})

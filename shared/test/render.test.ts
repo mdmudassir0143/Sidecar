@@ -135,4 +135,29 @@ describe('format', () => {
   })
 })
 
+describe('spot (Binance spot testnet)', () => {
+  const spot: RenderCtx = { ...ctx, positions: [{ ...eth, stopLoss: null, liqPrice: null }], spot: true }
+
+  it('desk shows the coin held and its value, with no long/short, stop or liquidation', () => {
+    const t = text({ v: 'desk', index: 0 }, spot)
+    expect(t).toContain('ETH  0.5 held')
+    expect(t).toContain('$1,591.2')
+    expect(t).not.toMatch(/LONG|SHORT|stop|liq/)
+  })
+
+  it('actions offer only spot selling', () => {
+    expect(text({ v: 'actions', symbol: 'ETHUSDT', sel: 0 }, spot)).toMatch(/^Sell half\nSell all\nBack/)
+  })
+
+  it('away review says sell, not close', () => {
+    const t = text({ v: 'handoff_review', minutes: 60, rules: [{ kind: 'close_below', symbol: 'ETHUSDT', price: 3100 }, { kind: 'reduce_at', symbol: 'SOLUSDT', price: 190, fraction: 0.5 }] }, spot)
+    expect(t).toContain('- sell all ETH below 3,100.0')
+    expect(t).toContain('- sell half of SOL at 190.00')
+  })
+
+  it('confirm leaves out reduce only', () => {
+    expect(text({ v: 'confirm', order }, spot)).not.toContain('reduce only')
+  })
+})
+
 void (null as unknown as TextBox)

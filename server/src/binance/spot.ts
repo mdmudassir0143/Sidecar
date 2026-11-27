@@ -118,9 +118,31 @@ export class BinanceSpot implements Gateway {
     return { ok: false, orderId: null, error: 'Transfers are not available on Binance spot testnet' }
   }
 
+  /** Current prices for `symbols` from REST. Empty on failure: the next poll or a stream tick will cover it. */
+  async pollPrices(symbols: string[]): Promise<[string, number][]> {
+    if (!symbols.length) return []
+    try {
+      const rows = await this.call<{ symbol: string; price: string }[]>('GET', '/api/v3/ticker/price', { symbols: JSON.stringify(symbols) })
+      return rows.map(r => [r.symbol, Number(r.price)] as [string, number]).filter(([, p]) => p > 0)
+    } catch {
+      return []
+    }
+  }
+
+  /**
+   * Live prices: the miniTicker stream for moves, plus a REST poll every 2 s. The stream only sends when a trade
+   * happens, and the testnet is thin (ETH can go 10+ s without one), so without the poll a quiet but current price
+   * would look stale and orders would be refused with "No live price".
+   */
   subscribeTickers(symbols: string[], onPrice: (symbol: string, last: number, mark: number) => void): () => void {
     let ws: WebSocket | null = null
     let stopped = false
+    const poll = async () => {
+      for (const [s, p] of await this.pollPrices(symbols)) if (!stopped) onPrice(s, p, p)
+    }
+    void poll()
+    const timer = setInterval(() => void poll(), 2000)
+    timer.unref?.()
     let retry = 500
     const open = () => {
       const streams = symbols.map(s => `${s.toLowerCase()}@miniTicker`).join('/')
@@ -140,6 +162,6 @@ export class BinanceSpot implements Gateway {
       }
     }
     open()
-    return () => { stopped = true; ws?.close() }
+    return () => { stopped = true; clearInterval(timer); ws?.close() }
   }
 }

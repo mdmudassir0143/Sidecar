@@ -25,12 +25,14 @@ function card(layout: string, body: string, hintLine: string, emphasis = false):
   }
 }
 
-function ruleLine(r: RuleSpec): string {
+function ruleLine(r: RuleSpec, spot = false): string {
   const c = coin(r.symbol)
+  // Spot: closing means selling the coin, so say so.
+  const close = spot ? 'sell all' : 'close'
   switch (r.kind) {
-    case 'close_below': return `close ${c} below ${fmtPrice(r.price)}`
-    case 'close_above': return `close ${c} above ${fmtPrice(r.price)}`
-    case 'reduce_at': return `take ${fractionWord(r.fraction)} of ${c} at ${fmtPrice(r.price)}`
+    case 'close_below': return `${close} ${c} below ${fmtPrice(r.price)}`
+    case 'close_above': return `${close} ${c} above ${fmtPrice(r.price)}`
+    case 'reduce_at': return `${spot ? 'sell' : 'take'} ${fractionWord(r.fraction)} of ${c} at ${fmtPrice(r.price)}`
     case 'alert_at': return `alert when ${c} hits ${fmtPrice(r.price)}`
   }
 }
@@ -58,6 +60,25 @@ function riskLines(p: Position, price: number): string[] {
   return [`${label} ${fmtPrice(guard)}`, `to ${label}  ${bar(dist / 0.05)}  ${(Math.max(0, dist) * 100).toFixed(1)}%`]
 }
 
+/** What a position's action menu offers. Spot can only sell coins; stops need futures. */
+export function actionItems(spot = false): string[] {
+  return spot ? ['Sell half', 'Sell all', 'Back'] : ['Trim half', 'Close', 'Stop to break even', 'Back']
+}
+
+/** Spot desk card: the coin you hold, what it's worth, the price. No long/short, stops or liquidation. */
+function spotDesk(view: Extract<View, { v: 'desk' }>, ctx: RenderCtx, p: Position, n: number): ScreenModel {
+  const price = ctx.prices[p.symbol] ?? p.markPrice
+  return {
+    layout: 'desk',
+    boxes: [
+      text(1, 'head', { x: 0, y: 0, w: 380, h: 52 }, `${coin(p.symbol)}  ${fmtQty(p.size)} held`, { capture: true }),
+      text(2, 'pnl', { x: 380, y: 0, w: 196, h: 52 }, `$${fmtPrice(p.size * price)}`),
+      text(3, 'body', { x: 0, y: 52, w: 576, h: 176 }, [`${fmtPrice(price)} USDT   spot`, awayLine(ctx)].join('\n')),
+      hint(`${view.index + 1}/${n}   tap = sell   hold = speak`),
+    ],
+  }
+}
+
 function desk(view: Extract<View, { v: 'desk' }>, ctx: RenderCtx): ScreenModel {
   const n = ctx.positions.length
   if (n === 0) {
@@ -67,6 +88,7 @@ function desk(view: Extract<View, { v: 'desk' }>, ctx: RenderCtx): ScreenModel {
     return card('desk-exit', 'Exit Sidecar\n\nRules keep running on the server.', 'tap = exit   swipe = back')
   }
   const p = ctx.positions[Math.max(0, view.index)]
+  if (ctx.spot) return spotDesk(view, ctx, p, n)
   const price = ctx.prices[p.symbol] ?? p.markPrice
   const move = p.avgPrice > 0 ? (price - p.avgPrice) / p.avgPrice : 0
   const [guardLine, distLine] = riskLines(p, price)
@@ -81,10 +103,10 @@ function desk(view: Extract<View, { v: 'desk' }>, ctx: RenderCtx): ScreenModel {
   }
 }
 
-function actions(view: Extract<View, { v: 'actions' }>): ScreenModel {
+function actions(view: Extract<View, { v: 'actions' }>, spot = false): ScreenModel {
   const list: ListBox = {
     kind: 'list', id: 1, name: 'acts', x: 0, y: 0, w: 576, h: 228, border: 0, borderColor: 0, radius: 0, padding: 8,
-    items: ['Trim half', 'Close', 'Stop to break even', 'Back'], capture: true,
+    items: actionItems(spot), capture: true,
   }
   return { layout: 'actions', boxes: [list, hint(`${coin(view.symbol)}   swipe = move   tap = pick`)] }
 }
@@ -94,14 +116,14 @@ export function renderScreen(view: View, ctx: RenderCtx): ScreenModel {
     case 'desk':
       return desk(view, ctx)
     case 'actions':
-      return actions(view)
+      return actions(view, ctx.spot)
     case 'confirm': {
       const o = view.order
       const kind = o.action === 'market' ? 'market' : o.action === 'stop' ? 'stop loss' : 'transfer'
       const lines = [
         view.order.draft ? 'draft, check it' : '',
         o.label,
-        `${kind}${o.notionalUsd > 0 ? `   about $${fmtPrice(o.notionalUsd)}` : ''}${o.reduceOnly ? '   reduce only' : ''}`,
+        `${kind}${o.notionalUsd > 0 ? `   about $${fmtPrice(o.notionalUsd)}` : ''}${o.reduceOnly && !ctx.spot ? '   reduce only' : ''}`,
         'testnet',
       ].filter(Boolean)
       return card('confirm', lines.join('\n'), 'tap = send   swipe = cancel', true)
@@ -115,7 +137,7 @@ export function renderScreen(view: View, ctx: RenderCtx): ScreenModel {
     case 'thinking':
       return card('thinking', `Heard: "${view.text.slice(0, 200)}"`, 'working')
     case 'handoff_review':
-      return card('handoff', [`AWAY ${view.minutes}m`, ...view.rules.slice(0, 4).map(r => `- ${ruleLine(r)}`)].join('\n'), 'tap = arm   swipe = cancel', true)
+      return card('handoff', [`AWAY ${view.minutes}m`, ...view.rules.slice(0, 4).map(r => `- ${ruleLine(r, ctx.spot)}`)].join('\n'), 'tap = arm   swipe = cancel', true)
     case 'decision': {
       const d = view.decision
       const secs = Math.max(0, Math.ceil((d.deadline - ctx.now) / 1000))

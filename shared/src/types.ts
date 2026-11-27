@@ -101,6 +101,8 @@ export interface RenderCtx {
   prices: Record<Symbol, number>
   away: { until: number; armed: number } | null
   testnet: true
+  /** Spot exchange (Binance spot testnet): coins held, no shorts, stops or liquidation, so the lens shows none. */
+  spot?: boolean
 }
 
 interface BoxBase {
@@ -135,6 +137,10 @@ export interface MirrorData {
   chain: ChainStep
   connected: { bybit: boolean; telegram: boolean }
   mode: 'testnet' | 'paper'
+  /** Where orders go, e.g. "Binance spot testnet". */
+  venue?: string
+  /** Spot exchange: holdings, not long/short positions. */
+  spot?: boolean
 }
 
 export type ServerMsg =

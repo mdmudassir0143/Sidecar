@@ -1,4 +1,4 @@
-import { renderScreen, type ChainStep, type InputKind, type MirrorData, type Position, type ScreenModel, type ServerMsg, type View } from '@sidecar/shared'
+import { actionItems, renderScreen, type ChainStep, type InputKind, type MirrorData, type Position, type ScreenModel, type ServerMsg, type View } from '@sidecar/shared'
 import type { BybitGateway } from './bybit/gateway'
 import type { PriceBook } from './market'
 import type { Store } from './store'
@@ -11,12 +11,13 @@ export interface SessionDeps {
   store: Store
   clock: () => number
   orders: Orders
+  /** Spot exchange: the lens offers only spot trading (sell half / sell all, no stops). */
+  spot?: boolean
 }
 
 type ViewHandler = (i: InputKind) => void | Promise<void>
 
 const AUTO_RETURN_MS = 4000
-const ACTIONS = ['Trim half', 'Close', 'Stop to break even', 'Back'] as const
 
 /** Owns what the lens shows and what each input does. The server is the source of truth. */
 export class Session {
@@ -92,7 +93,7 @@ export class Session {
 
   ctx() {
     const now = this.d.clock()
-    return { now, positions: this.positions, prices: this.d.book.snapshot(now), away: this.away(), testnet: true as const }
+    return { now, positions: this.positions, prices: this.d.book.snapshot(now), away: this.away(), testnet: true as const, spot: this.d.spot ?? false }
   }
 
   screen(): ScreenModel {
@@ -201,6 +202,7 @@ export class Session {
         return
       }
       case 'actions': {
+        const ACTIONS = actionItems(this.d.spot)
         if (i === 'down') return this.show({ ...v, sel: (v.sel + 1) % ACTIONS.length })
         if (i === 'up') return this.show({ ...v, sel: (v.sel - 1 + ACTIONS.length) % ACTIONS.length })
         if (i === 'double') return this.toDesk()
@@ -208,8 +210,8 @@ export class Session {
         const pick = ACTIONS[index ?? v.sel] ?? 'Back'
         if (pick === 'Back') return this.toDesk()
         const intent =
-          pick === 'Trim half' ? { kind: 'reduce' as const, symbol: v.symbol, fraction: 0.5 }
-          : pick === 'Close' ? { kind: 'reduce' as const, symbol: v.symbol, fraction: 1 }
+          pick === 'Trim half' || pick === 'Sell half' ? { kind: 'reduce' as const, symbol: v.symbol, fraction: 0.5 }
+          : pick === 'Close' || pick === 'Sell all' ? { kind: 'reduce' as const, symbol: v.symbol, fraction: 1 }
           : { kind: 'set_stop' as const, symbol: v.symbol, price: 'breakeven' as const }
         return this.prepareAndConfirm(intent, 'tap')
       }

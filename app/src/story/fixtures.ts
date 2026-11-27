@@ -29,7 +29,7 @@ export const steps: Step[] = [
   {
     title: 'One tap',
     said: null,
-    body: 'A tap on the temple or the ring sends a real market order to Bybit testnet. The order id on the lens matches the one in your Bybit history.',
+    body: 'A tap on the temple or the ring sends a real market order to your exchange. The order id on the lens matches the one in your exchange history.',
     frame: { view: { v: 'result', ok: true, title: 'Filled', detail: 'SELL 0.5 ETH\norder 7d2f91ac' }, ctx },
   },
   {

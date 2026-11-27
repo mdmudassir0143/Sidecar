@@ -56,7 +56,9 @@ if (config.paper) {
 const book = new PriceBook()
 const tilt = new Tilt({ clock, store })
 const orders = new Orders({ gw, book, store, clock, config, isLocked: () => tilt.isLocked() })
-const session = new Session({ gw, book, store, clock, orders })
+const venue = config.exchange === 'bybit' ? 'Bybit testnet' : 'Binance spot testnet'
+const spot = !config.paper && config.exchange === 'binance'
+const session = new Session({ gw, book, store, clock, orders, spot })
 
 const rules = new Rules({ store, book, clock })
 const decisions = new Decisions({ store, orders, clock, timeoutMs: 10_000 })
@@ -84,10 +86,9 @@ wirePanic(session, panic)
 
 const telegram = config.telegramToken ? startTelegram({ token: config.telegramToken, store, decisions, session, orders, rules, panic, tilt: () => tilt.state() }) : null
 if (!telegram) console.log('Telegram off: add TELEGRAM_BOT_TOKEN to server/.env to get rule hits on your phone')
-session.mirrorExtra = () => ({ connected: { bybit: true, telegram: telegram?.connected() ?? false }, mode: config.paper ? 'paper' : 'testnet' })
+session.mirrorExtra = () => ({ connected: { bybit: true, telegram: telegram?.connected() ?? false }, mode: config.paper ? 'paper' : 'testnet', venue: config.paper ? 'Paper account' : venue, spot })
 wireTilt(session, tilt, orders)
 
 const app = await buildHttp({ config, onClient: c => session.attach(c), routes: a => tiltRoutes(a, tilt, () => session.pushMirror()) })
 await app.listen({ port: config.port, host: config.host })
-const venue = config.exchange === 'bybit' ? 'Bybit testnet' : 'Binance spot testnet'
 console.log(`Sidecar server on http://localhost:${config.port} (${config.paper ? `paper, prices from ${venue}` : venue})`)
