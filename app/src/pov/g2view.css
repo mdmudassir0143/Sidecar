@@ -19,6 +19,13 @@
   --line: rgba(122, 242, 104, 0.5); --soft: rgba(122, 242, 104, 0.66);
 }
 .g2v-card > * { opacity: 0.96; }
+/* A status line in the lens: the time and what's going on, in the display's own light. */
+.g2v-status {
+  position: absolute; width: calc(336 * var(--u)); margin-left: calc(-168 * var(--u)); pointer-events: none;
+  color: #7af268; font: 500 calc(15 * var(--u)) / 1.2 'Instrument Sans', system-ui, sans-serif; font-feature-settings: 'tnum' 1;
+  text-shadow: 0 0 1px rgba(122, 242, 104, 0.8), 0 0 6px rgba(122, 242, 104, 0.28);
+}
+.g2v-status[hidden] { display: none; }
 .g2v-card .c-card, .g2v-card .c-acts {
   border: 1px solid var(--line); border-radius: calc(6 * var(--u)); background: rgba(4, 12, 7, 0.1); box-shadow: 0 0 10px rgba(122, 242, 104, 0.08);
 }

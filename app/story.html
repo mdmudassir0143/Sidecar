@@ -68,12 +68,10 @@
     </div>
   </section>
 
-  <!-- THE IDEA: the night view opens from a window to the full screen -->
+  <!-- THE IDEA: pinned, seen through the glasses. The view grows to full screen; the lenses tell the story as you scroll. -->
   <section class="idea" id="idea" data-scroll aria-labelledby="idea-h">
     <div class="idea__pin">
-      <div class="idea__view">
-        <div data-worn></div>
-      </div>
+      <div class="idea__view" data-idea-view></div>
       <div class="wrap idea__text">
         <p class="kicker">The idea</p>
         <h2 id="idea-h">Your stop doesn’t care that you’re in a meeting.</h2>
@@ -81,37 +79,56 @@
     </div>
   </section>
 
-  <!-- HOW IT WORKS: a sideways track, pinned -->
+  <!-- HOW IT WORKS: a sideways track, pinned. A rail fills as the three steps pass. -->
   <section class="how" id="how" data-scroll aria-labelledby="how-h">
     <div class="how__pin">
       <div class="wrap how__head">
         <p class="kicker">How it works</p>
-        <h2 id="how-h">Three gestures. No phone.</h2>
+        <h2 id="how-h">Say it. Glance. Tap.</h2>
+        <ol class="how__rail" aria-hidden="true">
+          <li>Say it</li><li>Glance</li><li>Tap</li>
+        </ol>
       </div>
       <div class="how__track">
-        <article class="panel">
-          <span class="panel__n">01</span>
+        <article class="panel panel--sage">
+          <span class="panel__n">01 · Before you leave</span>
           <div class="panel__art art-voice" aria-hidden="true">
             <div class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
             <p class="bubble">“Away one hour, close ETH below 3,100.”</p>
           </div>
           <h3>Say it as you leave</h3>
-          <p>Hold the temple and speak a rule. Whisper hears it on your own Mac, and a fixed grammar turns it into one card to confirm.</p>
+          <p>Hold the temple and speak a rule. G2’s microphones pick it up, it’s turned into text on your own machine, and you get one card to confirm.</p>
         </article>
-        <article class="panel">
-          <span class="panel__n">02</span>
-          <div class="panel__art art-lens" aria-hidden="true"><div data-lens="fires"></div></div>
+        <article class="panel panel--ink">
+          <span class="panel__n">02 · While you’re out</span>
+          <div class="panel__art art-glance" aria-hidden="true">
+            <div class="tick">
+              <span class="tick__coin"><img src="/icons/ethereum.svg" alt="">ETH</span>
+              <span class="tick__win"><span class="tick__list"><b>3,104.6</b><b>3,102.9</b><b>3,101.4</b><b>3,100.3</b><b>3,098.0</b></span></span>
+              <span class="tick__rule">your rule: below 3,100</span>
+            </div>
+            <div class="pop">
+              <span class="pop__k">Rule hit</span>
+              <span class="pop__lg">Close 0.5 ETH?</span>
+              <span class="pop__h">tap = now · swipe = skip</span>
+            </div>
+            <span class="tgnote"><img src="/icons/telegram.svg" alt="">Also sent to Telegram</span>
+          </div>
           <h3>Glance when it fires</h3>
-          <p>One card, never a chart: the coin, the level it crossed and the order it wants to send, counting down from ten.</p>
+          <p>You’re not watching the price. Sidecar is. The moment it crosses your level, one card appears: the coin, the level and the order it wants to send. A note goes to Telegram too.</p>
         </article>
-        <article class="panel">
-          <span class="panel__n">03</span>
-          <div class="panel__art art-ring" aria-hidden="true">
-            <svg viewBox="0 0 200 200"><circle class="ring" cx="100" cy="100" r="52"/><circle class="ring-in" cx="100" cy="100" r="38"/><circle class="tap" cx="100" cy="48" r="8"/><circle class="ripple" cx="100" cy="48" r="8"/></svg>
-            <p class="bubble bubble--ok">Filled · SELL 0.5 ETH</p>
+        <article class="panel panel--metal">
+          <span class="panel__n">03 · One tap</span>
+          <div class="panel__art art-tap" aria-hidden="true">
+            <div class="tap__ring"><img src="/r1-ring.png" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'), { className: 'tap__drawn' }))"><i class="tap__dot"></i><i class="tap__wave"></i></div>
+            <ol class="tap__seq">
+              <li><b>Tap</b><span>on the temple or the R1 ring</span></li>
+              <li><b>3 s to cancel</b><span class="tap__bar"><i></i></span></li>
+              <li class="tap__ok"><b>Filled</b><span>SELL 0.5 ETH · order 7d2f</span></li>
+            </ol>
           </div>
           <h3>Tap to send</h3>
-          <p>A tap on the temple or the R1 ring sends a market order to your exchange, with three seconds to change your mind.</p>
+          <p>A tap on the temple or the R1 ring sends the order, at market or as a limit. You get three seconds to cancel before anything leaves.</p>
         </article>
       </div>
     </div>
@@ -141,15 +158,30 @@
           <div class="card__text">
             <span class="card__tag">Voice</span>
             <h3>Say it. See it. Tap it.</h3>
-            <p>“Trim ETH by half” becomes one card on the lens. Speech is transcribed on your Mac, and nothing goes to a cloud.</p>
+            <p>“Sell one SOL at 75” becomes a limit order that waits on the book; “trim ETH by half” sells now. Either way it’s one card to confirm, and your voice never leaves your machine.</p>
           </div>
-          <div class="card__art card__lens" aria-hidden="true"><div data-lens="voice"></div></div>
+          <div class="card__art voicelens" aria-hidden="true">
+            <p class="voicelens__said"><span class="voicelens__mic"></span>“Sell one SOL at 75”</p>
+            <div class="voicelens__card" data-lens-card="voice"></div>
+          </div>
         </li>
-        <li class="card card--ink" style="--i: 2">
+        <li class="card card--paper" style="--i: 2">
+          <div class="card__text">
+            <span class="card__tag">Price alerts</span>
+            <h3>Know the moment, without watching.</h3>
+            <p>Pick a coin and a level: goes above, drops below, or touches. A note lands on both lenses and in Telegram. Alerts never trade.</p>
+          </div>
+          <ul class="card__art rulelist" aria-hidden="true">
+            <li><img src="/icons/solana.svg" alt=""><span>SOL goes above 80.00</span><em class="hot">Fired · 80.12</em></li>
+            <li><img src="/icons/ethereum.svg" alt=""><span>ETH drops below 1,600</span><em>Watching</em></li>
+            <li><img src="/icons/bitcoin.svg" alt=""><span>BTC touches 70,000</span><em>Watching</em></li>
+          </ul>
+        </li>
+        <li class="card card--ink" style="--i: 3">
           <div class="card__text">
             <span class="card__tag">Telegram</span>
             <h3>Answers from your pocket, too.</h3>
-            <p>When the glasses app is closed, the same yes or no arrives in Telegram. Whichever you answer first wins.</p>
+            <p>When a rule fires, the same yes or no arrives in Telegram. Whichever you answer first wins. Alerts, fills and a quick /status land there too.</p>
           </div>
           <div class="card__art" aria-hidden="true">
             <div class="tg">
@@ -159,7 +191,7 @@
             </div>
           </div>
         </li>
-        <li class="card card--metal" style="--i: 3">
+        <li class="card card--metal" style="--i: 4">
           <div class="card__text">
             <span class="card__tag">Tilt Breaker</span>
             <h3>It hears when you’re on tilt.</h3>
@@ -170,7 +202,7 @@
             <p class="gauge__v"><b>74</b><span>Locked · 9:58</span></p>
           </div>
         </li>
-        <li class="card card--paper" style="--i: 4">
+        <li class="card card--paper" style="--i: 5">
           <div class="card__text">
             <span class="card__tag">Flatten</span>
             <h3>Everything closed in one tap.</h3>
@@ -204,15 +236,15 @@
 
   <!-- STACK: a marquee of what it runs on -->
   <section class="stack" aria-labelledby="stack-h">
-    <div class="wrap"><h2 id="stack-h">Runs on your Mac. Costs nothing.</h2></div>
+    <div class="wrap"><h2 id="stack-h">Runs on your own machine.</h2></div>
     <div class="marquee" aria-hidden="true">
       <div class="marquee__row">
         <span><img src="/icons/ui-glasses.svg" alt="">Even G2</span><span><img src="/icons/ui-candlestick-chart.svg" alt="">Binance · Bybit</span><span><img src="/icons/telegram.svg" alt="">Telegram</span><span><img src="/icons/ollama.svg" alt="">Llama</span><span><img src="/icons/nodejs.svg" alt="">Node</span><span><img src="/icons/ui-smartphone.svg" alt="">Even app</span>
         <span><img src="/icons/ui-glasses.svg" alt="">Even G2</span><span><img src="/icons/ui-candlestick-chart.svg" alt="">Binance · Bybit</span><span><img src="/icons/telegram.svg" alt="">Telegram</span><span><img src="/icons/ollama.svg" alt="">Llama</span><span><img src="/icons/nodejs.svg" alt="">Node</span><span><img src="/icons/ui-smartphone.svg" alt="">Even app</span>
       </div>
       <div class="marquee__row marquee__row--rev">
-        <span>whisper.cpp on device</span><span>R1 ring</span><span>576 × 288 per lens</span><span>Fixed grammar, no cloud</span><span>Paper mode</span><span>SQLite log</span>
-        <span>whisper.cpp on device</span><span>R1 ring</span><span>576 × 288 per lens</span><span>Fixed grammar, no cloud</span><span>Paper mode</span><span>SQLite log</span>
+        <span>Speech on device</span><span>R1 ring</span><span>576 × 288 per lens</span><span>Limit orders</span><span>Price alerts</span><span>No cloud</span><span>Paper mode</span>
+        <span>Speech on device</span><span>R1 ring</span><span>576 × 288 per lens</span><span>Limit orders</span><span>Price alerts</span><span>No cloud</span><span>Paper mode</span>
       </div>
     </div>
   </section>
@@ -230,11 +262,26 @@
 </main>
 
 <footer class="foot">
-  <div class="wrap foot__row">
-    <span class="mast__name"><svg class="mark" viewBox="0 0 34 16" aria-hidden="true"><path d="M2 5.2C2 2.6 4.3 1.5 8 1.5s6 1.1 6 3.7c0 4.6-2.4 8.3-6 8.3S2 9.8 2 5.2Zm18 0c0-2.6 2.3-3.7 6-3.7s6 1.1 6 3.7c0 4.6-2.4 8.3-6 8.3s-6-3.7-6-8.3Z" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M14 4.6c1.8-1.1 4.2-1.1 6 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M1.2 3.6H0M34 3.6h-1.2" stroke="currentColor" stroke-width="2.2"/><rect class="mark__lit" x="5" y="5" width="5" height="1.8" rx=".9"/></svg>Sidecar</span>
-    <span>The hands-free trading desk for Even G2.</span>
+  <div class="wrap foot__cols">
+    <p class="foot__lead">The hands-free trading desk for Even&nbsp;G2.</p>
+    <nav class="foot__col" aria-label="Page">
+      <b>Product</b>
+      <a href="#idea">The idea</a><a href="#how">How it works</a><a href="#features">Features</a><a href="#safety">Safety</a>
+    </nav>
+    <nav class="foot__col" aria-label="Get started">
+      <b>Get started</b>
+      <a href="/">Open the desk</a><a href="https://github.com/mdmudassir0143/Sidecar#run-it">Run it yourself</a><a href="https://github.com/mdmudassir0143/Sidecar">Source</a>
+    </nav>
+    <div class="foot__col">
+      <b>Works with</b>
+      <span>Even G2 · R1 ring</span><span>Binance · Bybit</span><span>Telegram</span>
+    </div>
+  </div>
+  <div class="wrap foot__bar">
+    <span class="foot__name"><svg class="mark" viewBox="0 0 34 16" aria-hidden="true"><path d="M2 5.2C2 2.6 4.3 1.5 8 1.5s6 1.1 6 3.7c0 4.6-2.4 8.3-6 8.3S2 9.8 2 5.2Zm18 0c0-2.6 2.3-3.7 6-3.7s6 1.1 6 3.7c0 4.6-2.4 8.3-6 8.3s-6-3.7-6-8.3Z" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M14 4.6c1.8-1.1 4.2-1.1 6 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M1.2 3.6H0M34 3.6h-1.2" stroke="currentColor" stroke-width="2.2"/><rect class="mark__lit" x="5" y="5" width="5" height="1.8" rx=".9"/></svg>Sidecar, 2026</span>
     <span>Even G2 and R1 are made by Even Realities.</span>
   </div>
+  <div class="foot__word" aria-hidden="true"><span>sidecar</span></div>
 </footer>
 
 <script type="module" src="/src/story/story.ts"></script>

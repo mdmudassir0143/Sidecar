@@ -1,8 +1,9 @@
 import { renderScreen } from '@sidecar/shared'
 import { createLens } from '../companion/mirror'
 import { createPov } from '../pov/pov'
-import { frames, type Frame } from './fixtures'
-import { createWorn } from './worn'
+import { frames, ideaFrames, ideaPositions, type Frame } from './fixtures'
+import { createG2View } from '../pov/g2view'
+import { eventCard, eventHtml } from '../pov/cards'
 import '@fontsource/geist-sans/400.css'
 import '@fontsource/geist-sans/500.css'
 import '@fontsource/geist-sans/600.css'
@@ -27,7 +28,42 @@ document.querySelectorAll<HTMLElement>('[data-pov]').forEach(slot => {
   pov.show(screen(frames[slot.dataset.pov as keyof typeof frames]))
 })
 
-document.querySelectorAll<HTMLElement>('[data-worn]').forEach(slot => slot.append(createWorn()))
+// The idea: the same worn view as the desk's Wear mode. Calm, then the rule fires, then done.
+const ideaSlot = document.querySelector<HTMLElement>('[data-idea-view]')
+const ideaView = ideaSlot ? createG2View('Wearing the glasses: the lenses show your ETH, then a rule that fires, then the sale', 'office', { fit: 'frame' }) : null
+if (ideaSlot && ideaView) {
+  ideaSlot.append(ideaView.el)
+  ideaView.el.classList.add('wearing')
+}
+/** ETH drifting down through the 3,100 level; the calm moment shows only the part above it. */
+// Pinned so both lenses agree: 3,112.0 in the calm moment, 3,098.0 when the rule fires.
+const IDEA_PRICES = Array.from({ length: 41 }, (_, i) => (i === 40 ? 3098 : i === 26 ? 3112 : 3140 - i * 1.05 + Math.sin(i * 1.3) * 3))
+function feedIdeaPrices(upTo: number) {
+  if (!ideaView) return
+  ideaView.resetMarket()
+  for (const price of IDEA_PRICES.slice(0, upTo)) {
+    ideaView.mirror({ positions: ideaPositions.map(p => ({ ...p, markPrice: price })), rules: [], log: [], tilt: { score: 0, lockedUntil: null, history: [] }, chain: 'idle', connected: { bybit: true, telegram: true }, mode: 'testnet' })
+  }
+}
+const IDEA_TIME = [['14:02', 'In a meeting · 1 rule armed'], ['14:47', 'Rule hit'], ['14:47', 'Done, back to the meeting']]
+let ideaBeat = -1
+function showIdea(beat: number) {
+  if (beat === ideaBeat || !ideaView) return
+  ideaBeat = beat
+  ideaView.setClock(IDEA_TIME[beat][0])
+  feedIdeaPrices(beat === 0 ? 27 : IDEA_PRICES.length)
+  ideaView.show(screen(ideaFrames[beat]))
+  ideaView.setStatus(`${IDEA_TIME[beat][0]} · ${IDEA_TIME[beat][1]}`)
+}
+showIdea(0)
+
+// Lens cards drawn the way the worn view draws them, from the real lens screen.
+document.querySelectorAll<HTMLElement>('[data-lens-card]').forEach(slot => {
+  const card = document.createElement('div')
+  card.className = 'g2v-card'
+  card.innerHTML = eventHtml(eventCard(screen(frames[slot.dataset.lensCard as keyof typeof frames])), 1, '14:47')
+  slot.append(card)
+})
 
 document.querySelectorAll<HTMLElement>('[data-lens]').forEach(slot => {
   const lens = createLens()
@@ -82,6 +118,10 @@ function frame() {
         stages.forEach((els, i) => els.forEach(x => x.classList.toggle('on', i === s)))
       }
     }
+    // How it works: which of the three steps is in front, for the rail.
+    if (el.id === 'how') el.dataset.step = String(p < 0.3 ? 0 : p < 0.7 ? 1 : 2)
+    // The idea: the lenses move on as you scroll, once the view is full screen.
+    if (el.id === 'idea') showIdea(p < 0.45 ? 0 : p < 0.78 ? 1 : 2)
     if (el.classList.contains('close')) {
       const lit = Math.round(p * closeWords.length * 1.3)
       closeWords.forEach((w, i) => w.classList.toggle('on', i < lit))
@@ -99,6 +139,7 @@ function frame() {
 }
 
 if (reduce) {
+  showIdea(1)
   stages.forEach(els => els.forEach(x => x.classList.add('on')))
   stages.forEach((els, i) => i && els.forEach(x => x.classList.remove('on')))
   closeWords.forEach(w => w.classList.add('on'))
@@ -149,3 +190,7 @@ if (!reduce && matchMedia('(pointer: fine)').matches) {
     btn.addEventListener('pointerleave', () => { btn.style.transform = '' })
   })
 }
+
+// The footer's wordmark rises into place once, when the footer comes into view.
+const foot = document.querySelector<HTMLElement>('.foot')
+if (foot) new IntersectionObserver(([e], o) => { if (e.isIntersecting) { foot.classList.add('in'); o.disconnect() } }, { threshold: 0.25 }).observe(foot)

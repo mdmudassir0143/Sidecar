@@ -11,14 +11,15 @@ import './g2view.css'
  * The photo is drawn twice at the same place on screen: blurred behind everything (your peripheral vision), and
  * near-sharp inside the lens openings (cut with a mask made from the frame itself).
  */
-export type Scene = 'cafe' | 'street' | 'train'
+export type Scene = 'cafe' | 'street' | 'train' | 'office'
 
 export const SCENES: Record<Scene, { label: string; src: string; w: number; h: number; eye: number }> = {
   cafe: { label: 'Café', src: '/pov/cafe-alt.jpg', w: 1920, h: 2891, eye: 0.3 },
   street: { label: 'Street', src: '/pov/night-street-alt.jpg', w: 1920, h: 2400, eye: 0.8 },
   train: { label: 'Train', src: '/pov/train-alt.jpg', w: 1920, h: 1273, eye: 0.5 },
+  office: { label: 'Office', src: '/pov/idea-window.jpg', w: 1920, h: 1280, eye: 0.5 },
 }
-/** Photos: Unsplash License. Café by Clifford, street by Filip Mroz, train by Bo Kim. */
+/** Photos: Unsplash License. Café by Clifford, street by Filip Mroz, train by Bo Kim, office by Mateusz Zatorski. */
 
 const W = 1600, H = 900
 /** The frame image on the stage, and its lens centres (in the image's own pixels). */
@@ -32,13 +33,24 @@ export interface G2View {
   show(s: ScreenModel): void
   /** Live desk data: prices, holdings, open orders and alerts for the market card. */
   mirror(d: MirrorData): void
+  /** A short status line in the left lens, above the card (time and context). Null hides it. */
+  setStatus(text: string | null): void
+  /** Clears the price line, e.g. to replay a story from the start. */
+  resetMarket(): void
+  /** A fixed time for the card headers instead of the real clock (the landing page tells a story at 14:47). */
+  setClock(text: string | null): void
   scene(): Scene
   setScene(s: Scene): void
 }
 
 let uid = 0
 
-export function createG2View(label = 'What you see wearing the glasses', initial: Scene = 'train'): G2View {
+export interface G2ViewOptions {
+  /** 'frame': on wide screens, shrink so the whole frame shows (the landing page). Default: the lenses fill the width (Wear). */
+  fit?: 'lenses' | 'frame'
+}
+
+export function createG2View(label = 'What you see wearing the glasses', initial: Scene = 'train', opts: G2ViewOptions = {}): G2View {
   const id = ++uid
   const el = document.createElement('div')
   el.className = 'g2v'
@@ -65,6 +77,7 @@ export function createG2View(label = 'What you see wearing the glasses', initial
         <image href="${FRAME.src}" x="${FRAME.x}" y="${FRAME.y}" width="${FRAME.w * FRAME.s}" height="${FRAME.h * FRAME.s}" filter="url(#g2v-worn-${id})"/>
       </svg>
       ${LENS.cx.map(cx => `<div class="g2v-glow" style="left:${pct(cx, W)};top:${pct(LENS.cy - 20, H)}"></div>`).join('')}
+      <div class="g2v-status" style="left:${pct(LENS.cx[0], W)};top:${pct(CARD_TOP - 46, H)}" hidden></div>
       ${LENS.cx.map((cx, i) => `<div class="g2v-card" data-card="${i ? 'market' : 'event'}" style="left:${pct(cx, W)};top:${pct(CARD_TOP, H)}"></div>`).join('')}
     </div>
     <p class="pov-hint">Click = tap · scroll or ↑ ↓ = swipe · Backspace = back · Esc to take them off</p>`
@@ -76,12 +89,13 @@ export function createG2View(label = 'What you see wearing the glasses', initial
   let current: ScreenModel | null = null
   let data: MirrorData | null = null
   let lastCoin: string | null = null
-  const trail = new PriceTrail()
+  let trail = new PriceTrail()
+  let fixedClock: string | null = null
   /** The largest countdown seen for each headline, so the bar shows how much time is left. */
   const timerMax = new Map<string, number>()
   const leftCard = el.querySelector<HTMLElement>('[data-card=event]')!
   const rightCard = el.querySelector<HTMLElement>('[data-card=market]')!
-  const clock = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  const clock = () => fixedClock ?? new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
   const paint = () => {
     if (!current) return
@@ -109,7 +123,12 @@ export function createG2View(label = 'What you see wearing the glasses', initial
     const vw = el.clientWidth, vh = el.clientHeight
     if (!vw || !vh) return
     let s: number, ox: number, oy: number
-    if (vw / vh >= 1.5) {
+    if (opts.fit === 'frame' && vw / vh >= 1.2) {
+      // The frame across the full width, its outer edges just at the sides, as when you're wearing it.
+      s = vw / (FRAME.w * FRAME.s * 0.97)
+      ox = (vw - W * s) / 2
+      oy = (vh - H * s) / 2
+    } else if (vw / vh >= 1.5) {
       s = vw / W
       ox = 0
       oy = (vh - H * s) / 2
@@ -155,6 +174,19 @@ export function createG2View(label = 'What you see wearing the glasses', initial
       data = d
       const now = Date.now()
       for (const p of d.positions) trail.add(p.symbol, p.markPrice, now)
+      paint()
+    },
+    setStatus: text => {
+      const st = el.querySelector<HTMLElement>('.g2v-status')!
+      st.hidden = !text
+      st.textContent = text ?? ''
+    },
+    resetMarket: () => {
+      trail = new PriceTrail()
+      timerMax.clear()
+    },
+    setClock: text => {
+      fixedClock = text
       paint()
     },
     scene: () => scene,
