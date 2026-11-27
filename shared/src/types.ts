@@ -21,6 +21,8 @@ export type RuleSpec =
 
 export type Intent =
   | { kind: 'open'; symbol: Symbol; side: Side; qty?: number; usd?: number }
+  /** Rests on the book at `price` until filled or cancelled (GTC). */
+  | { kind: 'limit'; symbol: Symbol; side: Side; price: number; qty?: number; usd?: number }
   | { kind: 'reduce'; symbol: Symbol; fraction: number } // 1 = close
   | { kind: 'set_stop'; symbol: Symbol; price: number | 'breakeven' }
   | { kind: 'handoff'; minutes: number; rules: RuleSpec[] }
@@ -40,7 +42,7 @@ export type OrderOrigin = 'tap' | 'voice' | 'rule' | 'telegram' | 'panic'
 
 export interface PendingOrder {
   id: string
-  action: 'market' | 'stop' | 'transfer'
+  action: 'market' | 'limit' | 'stop' | 'transfer'
   symbol: Symbol
   side: Side
   qty: number

@@ -14,6 +14,12 @@ function fraction(word: string): number {
 
 const re = (s: string) => new RegExp(s)
 
+const N = '\\d+(?:\\.\\d+)?'
+const TRIGGER = '(?:at |for |(?:if|when|once) (?:it )?(?:(?:goes|gets|hits|reaches|rises|drops|falls|trades|is) )?(?:(?:up|down) )?(?:(?:to|above|below|over|under|at) )?)'
+const LIMIT = new RegExp(
+  `^(?:(?:place |put in |set )?(?:a )?limit )?(?<side>buy|long|go long|sell|short|go short)(?: limit)? (?<amt>${N})(?<dollars> dollars?(?: worth)?(?: of)?| of)? (?<sym>[A-Z0-9]+USDT)(?: limit)? ${TRIGGER}(?<price>${N})(?: limit)?$`,
+)
+
 function matchOrder(s: string): Intent | null {
   let m: RegExpMatchArray | null
 
@@ -24,6 +30,14 @@ function matchOrder(s: string): Intent | null {
 
   if ((m = s.match(re(`^move ${NUM}( dollars)?( usdt)?( from (the )?funding( account)?)? to (the )?trading( account)?$`)))) {
     return { kind: 'transfer', usd: Number(m[1]) }
+  }
+
+  // Limits: sell 1 SOLUSDT at 70 · sell 1 SOLUSDT if it goes to 70 · buy 0.1 ETHUSDT when it drops to 1650 · limit buy 200 dollars of BTCUSDT at 60000
+  if ((m = s.match(LIMIT))) {
+    const { side, amt, dollars, sym, price } = m.groups!
+    const s2 = /buy|long/.test(side) ? 'Buy' : 'Sell'
+    const amount = Number(amt)
+    return dollars ? { kind: 'limit', symbol: sym, side: s2, usd: amount, price: Number(price) } : { kind: 'limit', symbol: sym, side: s2, qty: amount, price: Number(price) }
   }
 
   // buy 0.1 ETHUSDT · long 500 dollars of SOLUSDT · short 300 dollars worth of ETHUSDT

@@ -119,7 +119,7 @@ export function renderScreen(view: View, ctx: RenderCtx): ScreenModel {
       return actions(view, ctx.spot)
     case 'confirm': {
       const o = view.order
-      const kind = o.action === 'market' ? 'market' : o.action === 'stop' ? 'stop loss' : 'transfer'
+      const kind = o.action === 'market' ? 'market' : o.action === 'limit' ? `limit, waits for ${fmtPrice(o.price ?? 0)}` : o.action === 'stop' ? 'stop loss' : 'transfer'
       const lines = [
         view.order.draft ? 'draft, check it' : '',
         o.label,

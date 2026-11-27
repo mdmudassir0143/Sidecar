@@ -110,7 +110,7 @@ export function wireTilt(session: Session, tilt: Tilt, orders: Orders): void {
   const prevSent = orders.onSent
   orders.onSent = r => {
     prevSent?.(r)
-    if (!r.ok || r.order.action !== 'market') return
+    if (!r.ok || (r.order.action !== 'market' && r.order.action !== 'limit')) return
     if (r.order.reduceOnly) {
       if (r.realised !== undefined) tilt.onRealised(r.realised)
     } else {

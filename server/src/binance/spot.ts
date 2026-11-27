@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto'
 import type { Position } from '@sidecar/shared'
-import type { BybitGateway as Gateway, Instrument, MarketOrder, PlaceResult } from '../bybit/gateway'
+import type { BybitGateway as Gateway, Instrument, LimitOrder, MarketOrder, PlaceResult } from '../bybit/gateway'
 
 /** Binance Spot TESTNET only. Never pointed at the live exchange. */
 const REST = 'https://testnet.binance.vision'
@@ -94,6 +94,17 @@ export class BinanceSpot implements Gateway {
     try {
       const step = this.instruments.get(o.symbol)?.qtyStep ?? 0.00001
       const r = await this.call<{ orderId: number }>('POST', '/api/v3/order', { symbol: o.symbol, side: o.side === 'Buy' ? 'BUY' : 'SELL', type: 'MARKET', quantity: qtyString(o.qty, step), newOrderRespType: 'RESULT' }, true)
+      return { ok: true, orderId: String(r.orderId), error: null }
+    } catch (e) {
+      return { ok: false, orderId: null, error: (e as Error).message }
+    }
+  }
+
+  async placeLimit(o: LimitOrder): Promise<PlaceResult> {
+    try {
+      const inst = this.instruments.get(o.symbol) ?? await this.instrument(o.symbol)
+      const price = qtyString(Math.round(o.price / inst.tickSize) * inst.tickSize + inst.tickSize * 1e-6, inst.tickSize)
+      const r = await this.call<{ orderId: number }>('POST', '/api/v3/order', { symbol: o.symbol, side: o.side === 'Buy' ? 'BUY' : 'SELL', type: 'LIMIT', timeInForce: 'GTC', quantity: qtyString(o.qty, inst.qtyStep), price, newOrderRespType: 'RESULT' }, true)
       return { ok: true, orderId: String(r.orderId), error: null }
     } catch (e) {
       return { ok: false, orderId: null, error: (e as Error).message }

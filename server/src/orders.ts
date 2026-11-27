@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { coin, fmtPrice, fmtQty, type Intent, type OrderOrigin, type PendingOrder, type Position } from '@sidecar/shared'
-import type { BybitGateway, PlaceResult } from './bybit/gateway'
+import type { BybitGateway, Instrument, PlaceResult } from './bybit/gateway'
 import type { PriceBook } from './market'
 import type { Store } from './store'
 import type { Config } from './config'
@@ -26,6 +26,10 @@ function floorToStep(qty: number, step: number): number {
   return Number((n * step).toFixed(decimals))
 }
 
+type Base = { id: string; origin: OrderOrigin; draft: boolean; price: number | null }
+
+const limitLabel = (side: 'Buy' | 'Sell', qty: number, c: string, price: number) => `${side.toUpperCase()} ${fmtQty(qty)} ${c} AT ${fmtPrice(price)}`
+
 export class Orders {
   private opens: number[] = []
   onSent?: (r: SendResult) => void
@@ -40,7 +44,7 @@ export class Orders {
     if (intent.kind === 'transfer') {
       return { order: { ...base, action: 'transfer', symbol: 'USDT', side: 'Buy', qty: intent.usd, reduceOnly: false, notionalUsd: intent.usd, label: `MOVE $${intent.usd} TO TRADING` } }
     }
-    if (intent.kind !== 'open' && intent.kind !== 'reduce' && intent.kind !== 'set_stop') {
+    if (intent.kind !== 'open' && intent.kind !== 'limit' && intent.kind !== 'reduce' && intent.kind !== 'set_stop') {
       return { error: 'Not an order' }
     }
 
@@ -68,6 +72,8 @@ export class Orders {
       return { order: { ...base, action: 'market', symbol: intent.symbol, side, qty, reduceOnly: true, notionalUsd: qty * price, label: `${side.toUpperCase()} ${fmtQty(qty)} ${c}` } }
     }
 
+    if (intent.kind === 'limit') return this.prepareLimit(intent, inst, pos, base, now)
+
     // open
     if (this.d.isLocked()) return { error: 'Tilt lock: only reducing risk is allowed' }
     const price = book.last(intent.symbol, now)
@@ -82,7 +88,31 @@ export class Orders {
     return { order: { ...base, action: 'market', symbol: intent.symbol, side: intent.side, qty, reduceOnly: false, notionalUsd, label: `${intent.side.toUpperCase()} ${fmtQty(qty)} ${c}` } }
   }
 
-  /** Sends now. Reduce-only orders are re-checked against the live position first. */
+  /**
+   * A limit rests on the book at its price (GTC). Selling coins you hold, or buying back a short, reduces risk:
+   * no cap and allowed during a tilt lock. Anything else is a new order with the usual caps.
+   * A price far from the market is refused: it is nearly always a misheard number.
+   */
+  private prepareLimit(intent: Extract<Intent, { kind: 'limit' }>, inst: Instrument, pos: Position | undefined, base: Base, now: number): Prepared {
+    const { book, config } = this.d
+    const c = coin(intent.symbol)
+    const last = book.last(intent.symbol, now)
+    if (last === null) return { error: `No live price for ${c} yet` }
+    const price = intent.price
+    if (!(price > 0) || Math.abs(price - last) / last > 0.5) return { error: `Limit ${fmtPrice(price)} is far from ${c} at ${fmtPrice(last)}. Say it again?` }
+    const qty = floorToStep(intent.qty ?? (intent.usd ?? 0) / price, inst.qtyStep)
+    if (qty < inst.minQty) return { error: `Below Bybit minimum ${fmtQty(inst.minQty)} ${c}` }
+    const reducing = !!pos && pos.side !== intent.side && qty <= pos.size + inst.qtyStep / 2
+    const notionalUsd = qty * price
+    if (!reducing) {
+      if (this.d.isLocked()) return { error: 'Tilt lock: only reducing risk is allowed' }
+      if (notionalUsd > config.maxNotionalUsd) return { error: `Over the $${config.maxNotionalUsd.toLocaleString('en-US')} per-order limit` }
+      this.opens = this.opens.filter(t => now - t < 60_000)
+      if (this.opens.length >= config.maxOpensPerMin) return { error: `${config.maxOpensPerMin} new orders in the last minute. Wait a moment.` }
+    }
+    return { order: { ...base, action: 'limit', symbol: intent.symbol, side: intent.side, qty, price, reduceOnly: reducing, notionalUsd, label: limitLabel(intent.side, qty, c, price) } }
+  }
+
   /** Sends now. Reduce-only orders are re-checked against the live position first. Never throws. */
   async send(order: PendingOrder): Promise<SendResult> {
     try {
@@ -107,12 +137,18 @@ export class Orders {
         if (!pos) return this.finish(o, { ok: false, orderId: null, error: `${coin(o.symbol)} position already closed` })
         // A reduce-only order must be on the opposite side of the position it was made for.
         if (pos.side === o.side) return this.finish(o, { ok: false, orderId: null, error: `${coin(o.symbol)} position changed side since the card. Nothing was sent.` })
-        if (pos.size < o.qty) o = { ...o, qty: pos.size, label: `${o.side.toUpperCase()} ${fmtQty(pos.size)} ${coin(o.symbol)}` }
-        realised = pos.size > 0 ? pos.unrealisedPnl * (o.qty / pos.size) : undefined
+        if (pos.size < o.qty) {
+          const label = o.action === 'limit' ? limitLabel(o.side, pos.size, coin(o.symbol), o.price ?? 0) : `${o.side.toUpperCase()} ${fmtQty(pos.size)} ${coin(o.symbol)}`
+          o = { ...o, qty: pos.size, label }
+        }
+        // A resting limit has realised nothing yet.
+        realised = o.action === 'market' && pos.size > 0 ? pos.unrealisedPnl * (o.qty / pos.size) : undefined
       } else {
         this.opens.push(clock())
       }
-      r = await gw.placeMarket({ symbol: o.symbol, side: o.side, qty: o.qty, reduceOnly: o.reduceOnly })
+      r = o.action === 'limit'
+        ? await gw.placeLimit({ symbol: o.symbol, side: o.side, qty: o.qty, price: o.price ?? 0, reduceOnly: o.reduceOnly })
+        : await gw.placeMarket({ symbol: o.symbol, side: o.side, qty: o.qty, reduceOnly: o.reduceOnly })
     }
     return this.finish(o, r, r.ok ? realised : undefined)
   }

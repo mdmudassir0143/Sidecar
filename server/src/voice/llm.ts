@@ -5,7 +5,7 @@ import { toSymbol } from './normalize'
 
 // The LLM may only draft simple single-step intents; handoffs must come from the grammar.
 const draft = z.object({
-  kind: z.enum(['open', 'reduce', 'set_stop', 'cancel', 'status']),
+  kind: z.enum(['open', 'limit', 'reduce', 'set_stop', 'cancel', 'status']),
   symbol: z.string().optional(),
   side: z.enum(['Buy', 'Sell']).optional(),
   qty: z.number().positive().optional(),
@@ -17,20 +17,21 @@ const draft = z.object({
 const SCHEMA = {
   type: 'object',
   properties: {
-    kind: { type: 'string', enum: ['open', 'reduce', 'set_stop', 'cancel', 'status', 'unknown'] },
+    kind: { type: 'string', enum: ['open', 'limit', 'reduce', 'set_stop', 'cancel', 'status', 'unknown'] },
     symbol: { type: 'string', description: 'coin ticker such as ETH, BTC, SOL' },
     side: { type: 'string', enum: ['Buy', 'Sell'] },
     qty: { type: 'number' },
     usd: { type: 'number' },
     fraction: { type: 'number', description: 'share of the position to close, 1 = all' },
-    price: { type: 'number' },
+    price: { type: 'number', description: 'the price level for limit or set_stop' },
   },
   required: ['kind'],
 }
 
 const SYSTEM = `You turn a trader's spoken command about ONE coin into JSON for a crypto perpetuals desk.
 kinds:
-- open: new or bigger position. side "Buy" for buy/long, "Sell" for sell/short. Amount in coins -> qty, in dollars/bucks/usd -> usd.
+- open: buy or sell NOW at market. side "Buy" for buy/long, "Sell" for sell/short. Amount in coins -> qty, in dollars/bucks/usd -> usd.
+- limit: buy or sell at a price level: "at 70", "if it goes to 70", "when it hits 70", "once it drops to 1650". That number is the price, never usd. Amount in coins -> qty, in dollars -> usd.
 - reduce: close part or all of ONE position. fraction 1 = all, 0.5 = half.
 - set_stop: stop loss at a price.
 - cancel, status.
@@ -39,6 +40,8 @@ Never invent numbers that were not said.
 Examples:
 "get me out of the ether trade" -> {"kind":"reduce","symbol":"ETH","fraction":1}
 "go long bitcoin with 200 bucks" -> {"kind":"open","symbol":"BTC","side":"Buy","usd":200}
+"sell 1 sol if goes 70" -> {"kind":"limit","symbol":"SOL","side":"Sell","qty":1,"price":70}
+"buy 200 dollars of eth when it drops to 1650" -> {"kind":"limit","symbol":"ETH","side":"Buy","usd":200,"price":1650}
 "dump half my solana" -> {"kind":"reduce","symbol":"SOL","fraction":0.5}
 "put my eth stop at 3050" -> {"kind":"set_stop","symbol":"ETH","price":3050}
 "what a nice day" -> {"kind":"unknown"}`
@@ -78,6 +81,10 @@ export async function llmDraft(text: string, cfg: Pick<Config, 'ollamaUrl' | 'ol
   if (d.kind === 'reduce') return { kind: 'reduce', symbol, fraction: d.fraction ?? 1 }
   if (d.kind === 'set_stop') return d.price ? { kind: 'set_stop', symbol, price: d.price } : null
   if (!d.side || (!d.qty && !d.usd)) return null
+  if (d.kind === 'limit') {
+    if (!d.price) return null
+    return d.usd ? { kind: 'limit', symbol, side: d.side, usd: d.usd, price: d.price } : { kind: 'limit', symbol, side: d.side, qty: d.qty, price: d.price }
+  }
   return d.usd ? { kind: 'open', symbol, side: d.side, usd: d.usd } : { kind: 'open', symbol, side: d.side, qty: d.qty }
 }
 

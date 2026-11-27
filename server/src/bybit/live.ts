@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { RestClientV5, WebsocketClient } from 'bybit-api'
 import type { Position } from '@sidecar/shared'
-import type { BybitGateway, Instrument, MarketOrder, PlaceResult } from './gateway'
+import type { BybitGateway, Instrument, LimitOrder, MarketOrder, PlaceResult } from './gateway'
 
 const CATEGORY = 'linear' as const
 
@@ -48,6 +48,27 @@ export class LiveGateway implements BybitGateway {
     const inst = { symbol, qtyStep: Number(i.lotSizeFilter.qtyStep), minQty: Number(i.lotSizeFilter.minOrderQty), tickSize: Number(i.priceFilter.tickSize) }
     this.instruments.set(symbol, inst)
     return inst
+  }
+
+  async placeLimit(o: LimitOrder): Promise<PlaceResult> {
+    try {
+      const tick = (await this.instrument(o.symbol)).tickSize
+      const decimals = Math.max(0, Math.round(-Math.log10(tick)))
+      const r = await this.rest.submitOrder({
+        category: CATEGORY,
+        symbol: o.symbol,
+        side: o.side,
+        orderType: 'Limit',
+        qty: String(o.qty),
+        price: (Math.round(o.price / tick) * tick).toFixed(decimals),
+        timeInForce: 'GTC',
+        positionIdx: 0,
+        reduceOnly: o.reduceOnly,
+      })
+      return r.retCode === 0 ? { ok: true, orderId: r.result.orderId, error: null } : { ok: false, orderId: null, error: r.retMsg }
+    } catch (e) {
+      return { ok: false, orderId: null, error: (e as Error).message ?? 'Bybit request failed' }
+    }
   }
 
   async placeMarket(o: MarketOrder): Promise<PlaceResult> {

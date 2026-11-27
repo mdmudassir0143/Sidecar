@@ -1,5 +1,5 @@
 import type { Position } from '@sidecar/shared'
-import type { BybitGateway, Instrument, MarketOrder, PlaceResult } from './gateway'
+import type { BybitGateway, Instrument, LimitOrder, MarketOrder, PlaceResult } from './gateway'
 
 /** In-memory gateway for tests and offline demos. */
 export class FakeGateway implements BybitGateway {
@@ -33,6 +33,14 @@ export class FakeGateway implements BybitGateway {
     this.failNext = null
     return { ok: false, orderId: null, error }
   }
+  limits: LimitOrder[] = []
+  async placeLimit(o: LimitOrder): Promise<PlaceResult> {
+    const f = this.fail()
+    if (f) return f
+    this.limits.push({ ...o })
+    return { ok: true, orderId: `fake-limit-${this.limits.length}`, error: null }
+  }
+
   async placeMarket(o: MarketOrder): Promise<PlaceResult> {
     const f = this.fail()
     if (f) return f

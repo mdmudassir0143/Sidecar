@@ -12,6 +12,7 @@ export async function routeParse(session: Session, r: ParseResult): Promise<void
   }
   switch (i.kind) {
     case 'open':
+    case 'limit':
     case 'reduce':
     case 'set_stop':
     case 'transfer':

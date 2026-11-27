@@ -276,7 +276,7 @@ export class Session {
     this.grace = null
     this.setChain(res.ok ? 'filled' : 'rejected')
     const detail = res.ok ? `${res.label}${res.orderId ? `\norder ${res.orderId.slice(0, 8)}` : ''}` : (res.error ?? 'Rejected')
-    this.show({ v: 'result', ok: res.ok, title: res.ok ? (res.order.action === 'market' ? 'Filled' : 'Done') : 'Not sent', detail })
+    this.show({ v: 'result', ok: res.ok, title: res.ok ? (res.order.action === 'market' ? 'Filled' : res.order.action === 'limit' ? 'Placed' : 'Done') : 'Not sent', detail })
     void this.refreshPositions().catch(() => {})
   }
 }
