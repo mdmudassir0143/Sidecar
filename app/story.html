@@ -29,24 +29,51 @@
 </header>
 
 <main id="main">
-  <!-- HERO -->
+  <!-- HERO: the device on an instrument stage, a display called out from each lens -->
   <section class="hero" id="top">
-    <div class="container hero__grid">
-      <div class="hero__copy" data-rise>
-        <p class="chip"><span class="chip__dot" aria-hidden="true"></span>Heads Up hackathon · Exchanges &amp; Stocks</p>
-        <h1>Trading desk for Even&nbsp;G2 glasses</h1>
+    <div class="hero__bg" aria-hidden="true"></div>
+    <div class="container hero__stage">
+      <div class="hero__head" data-rise>
+        <p class="readout"><span class="live" aria-hidden="true"></span>Even G2 · both lenses · Binance testnet</p>
+        <h1>Trading desk for<br>Even&nbsp;G2 glasses</h1>
+      </div>
+
+      <figure class="device" data-device data-rise style="--delay: 140ms">
+        <img src="/g2.webp" alt="Even Realities G2 smart glasses, seen from a three-quarter angle" width="2219" height="994" fetchpriority="high">
+        <span class="device__lens device__lens--l" data-lens-point="l" aria-hidden="true"></span>
+        <span class="device__lens device__lens--r" data-lens-point="r" aria-hidden="true"></span>
+        <svg class="device__leads" aria-hidden="true"></svg>
+        <div class="callout callout--l brackets" data-callout="l">
+          <p class="callout__label">Left lens</p>
+          <p class="callout__time" data-clock>14:02</p>
+          <p class="callout__row"><span>ETH</span><b data-live-price="ETHUSDT">1,733.10</b><em data-live-change="ETHUSDT">▲0.4%</em></p>
+        </div>
+        <div class="callout callout--r brackets" data-callout="r">
+          <p class="callout__label">Right lens</p>
+          <p class="callout__rule">Rule hit · ETH &lt; <span data-rule-level>1,740</span></p>
+          <p class="callout__big">SELL 0.5 ETH</p>
+          <div class="callout__count"><span data-count-bar></span></div>
+          <p class="callout__hint"><span data-count-label>tap to send · 8s</span></p>
+        </div>
+      </figure>
+
+      <div class="hero__foot" data-rise style="--delay: 240ms">
         <p class="lead">Set rules before you leave the desk. When one fires, both lenses ask, and one tap sends the order to Binance testnet.</p>
         <div class="actions">
           <a class="btn btn--primary" href="/">Open the desk <span aria-hidden="true">→</span></a>
           <a class="btn btn--ghost" href="#steps">See how it works</a>
         </div>
-        <dl class="facts">
-          <div><dt>Orders</dt><dd>Binance testnet</dd></div>
-          <div><dt>Cancel window</dt><dd>3 seconds</dd></div>
-          <div><dt>Running cost</dt><dd>$0 on your Mac</dd></div>
-        </dl>
       </div>
-      <div class="hero__shot" data-shot data-rise style="--delay: 120ms"></div>
+    </div>
+
+    <div class="rail" aria-label="Live Binance testnet prices">
+      <div class="container rail__inner">
+        <span class="rail__src"><span class="live" aria-hidden="true"></span>Binance testnet · live</span>
+        <span class="rail__item"><img src="/icons/bitcoin.svg" alt="">BTC <b data-live-price="BTCUSDT">–</b><em data-live-change="BTCUSDT"></em></span>
+        <span class="rail__item"><img src="/icons/ethereum.svg" alt="">ETH <b data-live-price="ETHUSDT">–</b><em data-live-change="ETHUSDT"></em></span>
+        <span class="rail__item"><img src="/icons/solana.svg" alt="">SOL <b data-live-price="SOLUSDT">–</b><em data-live-change="SOLUSDT"></em></span>
+        <span class="rail__facts"><span>3 s cancel window</span><span>$0 to run</span></span>
+      </div>
     </div>
   </section>
 
@@ -66,7 +93,7 @@
         <p>The glasses show one position or one decision, never a chart. The phone keeps the rest: armed rules, every order with its exchange id, and your tilt score.</p>
       </div>
 
-      <div class="window" role="img" aria-label="The Sidecar desk: away rules on the left, the decision the glasses show on the right">
+      <div class="window brackets" role="img" aria-label="The Sidecar desk: away rules on the left, the decision the glasses show on the right">
         <div class="window__bar">
           <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
           <span class="window__title">Sidecar <span>/</span> Away rules</span>
@@ -100,24 +127,27 @@
         <h2 id="steps-h">Away from the desk in three steps</h2>
         <p>Nothing to unlock and no app to switch to. One sentence before you leave, one tap when it matters.</p>
       </div>
-      <ol class="steps">
-        <li class="step">
-          <span class="step__n">01</span>
+      <ol class="timeline">
+        <li class="tl">
+          <div class="tl__node"><span>01</span></div>
+          <p class="tl__time">T −60:00 · at the desk</p>
           <h3>Arm a rule as you leave</h3>
           <p>Say “away 1 hour, close ETH below 3,100” and tap once. The rule runs on your server.</p>
-          <div class="step__lens" data-lens="arm"></div>
+          <div class="bezel brackets"><div data-lens="arm"></div></div>
         </li>
-        <li class="step">
-          <span class="step__n">02</span>
+        <li class="tl">
+          <div class="tl__node"><span>02</span></div>
+          <p class="tl__time">T −12:41 · on the train</p>
           <h3>See the rule fire</h3>
           <p>ETH trades at 3,098. The glasses and Telegram ask together and count down from 10.</p>
-          <div class="step__lens" data-lens="fires"></div>
+          <div class="bezel brackets is-live"><div data-lens="fires"></div></div>
         </li>
-        <li class="step">
-          <span class="step__n">03</span>
+        <li class="tl">
+          <div class="tl__node"><span>03</span></div>
+          <p class="tl__time">T −12:39 · one tap later</p>
           <h3>Tap the temple or the ring</h3>
           <p>A market order goes to the testnet. The order id on the lens matches the exchange’s history.</p>
-          <div class="step__lens" data-lens="filled"></div>
+          <div class="bezel brackets"><div data-lens="filled"></div></div>
         </li>
       </ol>
     </div>
@@ -137,7 +167,7 @@
             <h3>Takes orders by voice</h3>
             <p>Hold the temple and say “trim ETH by half”. Whisper transcribes it on your Mac, a fixed grammar reads it, and the glasses show the order to confirm.</p>
           </div>
-          <div class="card__visual"><div data-lens="voice"></div></div>
+          <div class="card__visual brackets"><div data-lens="voice"></div></div>
         </li>
         <li class="card" style="--i: 1">
           <div class="card__text">
@@ -159,7 +189,7 @@
             <h3>Pauses trading when you tilt</h3>
             <p>Fast, loud speech and revenge-sized orders raise a tilt score. At 70, new positions stop for 10 minutes; closing and reducing still work.</p>
           </div>
-          <div class="card__visual"><div data-lens="tilt"></div></div>
+          <div class="card__visual brackets"><div data-lens="tilt"></div></div>
         </li>
         <li class="card" style="--i: 3">
           <div class="card__text">
@@ -167,7 +197,7 @@
             <h3>Closes everything in one tap</h3>
             <p>Double tap for one card with every position and its total. Tap again, wait 3 seconds, and every position closes.</p>
           </div>
-          <div class="card__visual"><div data-lens="panic"></div></div>
+          <div class="card__visual brackets"><div data-lens="panic"></div></div>
         </li>
       </ol>
     </div>
@@ -254,7 +284,7 @@
   <div class="container foot__inner">
     <a class="logo" href="#top"><span class="logo__dot" aria-hidden="true"></span>Sidecar</a>
     <p>A hands-free trading desk for Even G2 glasses, built for the Heads Up hackathon. Testnet only.</p>
-    <p class="foot__small">Product names and logos are trademarks of their owners.</p>
+    <p class="foot__small">G2 product image by Even Realities. Product names and logos are trademarks of their owners.</p>
   </div>
 </footer>
 

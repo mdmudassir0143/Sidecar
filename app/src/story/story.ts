@@ -1,10 +1,11 @@
 import { renderScreen } from '@sidecar/shared'
 import { createLens } from '../companion/mirror'
 import { createPov } from '../pov/pov'
-import { glassesShot } from '../pov/shot'
 import { frames, type Frame } from './fixtures'
 import '@fontsource/instrument-sans/400.css'
 import '@fontsource/instrument-sans/500.css'
+import '@fontsource/jetbrains-mono/400.css'
+import '@fontsource/jetbrains-mono/500.css'
 import '../lens-only.css'
 import './story.css'
 
@@ -13,15 +14,79 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 // Every lens on this page is drawn by the same renderScreen the glasses use.
 const screen = (f: Frame) => renderScreen(f.view, f.ctx)
 
-// Hero: the glasses from the front, a different display in each lens.
-const shot = document.querySelector<HTMLElement>('[data-shot]')
-if (shot) {
-  shot.innerHTML = glassesShot({
-    date: 'Thu 27 Nov',
-    time: '14:02',
-    price: 'ETH 3,098  ▼0.8%',
-    rule: ['Rule hit', 'ETH < 3,100', 'SELL 0.5 ETH', 'tap to send · 8s'],
+// Hero: leader lines from each lens to the display it shows.
+const device = document.querySelector<HTMLElement>('[data-device]')
+if (device) {
+  const svg = device.querySelector<SVGSVGElement>('.device__leads')!
+  const draw = () => {
+    const d = device.getBoundingClientRect()
+    svg.setAttribute('viewBox', `0 0 ${d.width} ${d.height}`)
+    let out = ''
+    for (const side of ['l', 'r']) {
+      const p = device.querySelector<HTMLElement>(`[data-lens-point="${side}"]`)!.getBoundingClientRect()
+      const c = device.querySelector<HTMLElement>(`[data-callout="${side}"]`)!.getBoundingClientRect()
+      const x1 = p.left + p.width / 2 - d.left, y1 = p.top + p.height / 2 - d.top
+      // The line meets the callout at its nearest horizontal edge, mid-height or at the top.
+      const above = c.bottom < p.top
+      const x2 = Math.min(Math.max(x1, c.left - d.left + 24), c.right - d.left - 24)
+      const y2 = above ? c.bottom - d.top : c.top - d.top
+      const ym = above ? y2 + (y1 - y2) * 0.45 : y1 + (y2 - y1) * 0.55
+      out += `<path d="M${x1} ${y1} L${x1} ${ym} L${x2} ${ym} L${x2} ${y2}"/>`
+    }
+    svg.innerHTML = out
+  }
+  new ResizeObserver(draw).observe(device)
+  addEventListener('load', draw)
+}
+
+// Live: the clock, and Binance testnet prices from its public stream (no key needed in the browser).
+const clock = document.querySelector<HTMLElement>('[data-clock]')
+const tickClock = () => {
+  if (clock) clock.textContent = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+}
+tickClock()
+setInterval(tickClock, 15_000)
+
+const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: n >= 1000 ? 2 : 2, maximumFractionDigits: 2 })
+const ruleLevel = document.querySelector<HTMLElement>('[data-rule-level]')
+const showPrice = (sym: string, last: number, open: number) => {
+  if (!(last > 0)) return
+  const ch = open > 0 ? (last - open) / open : 0
+  document.querySelectorAll<HTMLElement>(`[data-live-price="${sym}"]`).forEach(el => (el.textContent = fmt(last)))
+  document.querySelectorAll<HTMLElement>(`[data-live-change="${sym}"]`).forEach(el => {
+    el.textContent = `${ch < 0 ? '▼' : '▲'}${Math.abs(ch * 100).toFixed(2)}%`
+    el.className = ch < 0 ? 'down' : 'up'
   })
+  // The rule in the right lens sits just above the live ETH price, so the story matches the numbers.
+  if (sym === 'ETHUSDT' && ruleLevel) ruleLevel.textContent = fmt(Math.ceil((last + 4) / 5) * 5).replace(/\.00$/, '')
+}
+// Quiet pairs may not tick for a while: start from the 24 h ticker, then follow the stream.
+fetch('https://testnet.binance.vision/api/v3/ticker/24hr?symbols=' + encodeURIComponent('["BTCUSDT","ETHUSDT","SOLUSDT"]'))
+  .then(r => r.json())
+  .then((rows: { symbol: string; lastPrice: string; openPrice: string }[]) => rows.forEach(r => showPrice(r.symbol, Number(r.lastPrice), Number(r.openPrice))))
+  .catch(() => {})
+const stream = () => {
+  const ws = new WebSocket('wss://stream.testnet.binance.vision/stream?streams=btcusdt@miniTicker/ethusdt@miniTicker/solusdt@miniTicker')
+  ws.onmessage = ev => {
+    try {
+      const d = JSON.parse(String(ev.data)).data as { s: string; c: string; o: string }
+      showPrice(d.s, Number(d.c), Number(d.o))
+    } catch { /* ignore */ }
+  }
+  ws.onclose = () => setTimeout(stream, 4000)
+}
+stream()
+
+// The right lens counts down from 10, sends, and starts over.
+const bar = document.querySelector<HTMLElement>('[data-count-bar]')
+const label = document.querySelector<HTMLElement>('[data-count-label]')
+if (bar && label && !reduced) {
+  let t = 10
+  setInterval(() => {
+    t = t <= -3 ? 10 : t - 1
+    if (t > 0) { bar.style.width = `${t * 10}%`; label.textContent = `tap to send · ${t}s` }
+    else { bar.style.width = '0%'; label.textContent = '● filled · order 7d2f91ac' }
+  }, 1000)
 }
 
 document.querySelectorAll<HTMLElement>('[data-pov]').forEach(slot => {
