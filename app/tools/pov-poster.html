@@ -1,0 +1,14 @@
+<!doctype html>
+<!-- Dev tool: renders the glasses view alone, for the landing page's poster image (headless Chrome screenshot). -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#05080b}#v{position:fixed;inset:0}#v>.pov{position:absolute;inset:0}</style></head>
+<body><div id="v"></div><script type="module">
+import { renderScreen } from '@sidecar/shared'
+import { createPov } from '../src/pov/pov'
+import { frames } from '../src/story/fixtures'
+import '@fontsource/instrument-sans/400.css'
+const which = new URLSearchParams(location.search).get('f') || 'hero'
+const f = frames[which]
+const p = createPov(); document.getElementById('v').append(p.el)
+// Posters hold the street and the frame only: the live layer draws the display on top.
+if (!new URLSearchParams(location.search).has('blank')) p.show(renderScreen(f.view, f.ctx))
+</script></body></html>

@@ -1,14 +1,263 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0f2a20" />
-    <meta name="description" content="Sidecar: a hands-free trading desk for Even G2 glasses. Leave rules when you step away, act on them with one tap. Bybit testnet only." />
-    <title>Sidecar: your trading desk, when you leave it</title>
-  </head>
-  <body>
-    <div id="story"></div>
-    <script type="module" src="/src/story/story.ts"></script>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sidecar: a hands-free trading desk for Even G2 glasses</title>
+<meta name="description" content="Set rules before you leave your desk. When one fires, your G2 glasses ask, and one tap sends the order to Bybit testnet.">
+<meta property="og:title" content="Sidecar: a hands-free trading desk for Even G2 glasses">
+<meta property="og:description" content="Rules you set before you leave, a yes or no on your glasses when one fires, and the order on Bybit testnet.">
+<meta property="og:image" content="/pov-hero.jpg">
+<meta name="theme-color" content="#0c1a14">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="container nav__bar">
+    <a class="logo" href="#top" aria-label="Sidecar home"><span class="logo__dot" aria-hidden="true"></span>Sidecar</a>
+    <nav class="nav__links" aria-label="Sections">
+      <a href="#problem">Problem</a>
+      <a href="#steps">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#safety">Safety</a>
+      <a href="#stack">Stack</a>
+    </nav>
+    <a class="btn btn--primary btn--sm" href="/">Open the desk</a>
+  </div>
+</header>
+
+<main id="main">
+  <!-- HERO -->
+  <section class="hero" id="top">
+    <div class="container hero__grid">
+      <div class="hero__copy" data-rise>
+        <p class="chip"><span class="chip__dot" aria-hidden="true"></span>Heads Up hackathon · Exchanges &amp; Stocks</p>
+        <h1>Trading desk for Even&nbsp;G2 glasses</h1>
+        <p class="lead">Set rules before you leave the desk. When one fires, both lenses ask, and one tap sends the order to Bybit testnet.</p>
+        <div class="actions">
+          <a class="btn btn--primary" href="/">Open the desk <span aria-hidden="true">→</span></a>
+          <a class="btn btn--ghost" href="#steps">See how it works</a>
+        </div>
+        <dl class="facts">
+          <div><dt>Orders</dt><dd>Bybit testnet</dd></div>
+          <div><dt>Cancel window</dt><dd>3 seconds</dd></div>
+          <div><dt>Running cost</dt><dd>$0 on your Mac</dd></div>
+        </dl>
+      </div>
+      <div class="hero__shot" data-shot data-rise style="--delay: 120ms"></div>
+    </div>
+  </section>
+
+  <!-- PROBLEM -->
+  <section class="problem" id="problem" aria-labelledby="problem-label">
+    <div class="container">
+      <p class="eyebrow" id="problem-label">The problem with leaving the desk</p>
+      <p class="statement" data-highlight>Your positions keep trading after you stand up. A stop gets hit on the train, a wick liquidates you in a meeting, and one panicked tap on a phone can cost a prop-firm trader <em>the funded account</em>.</p>
+    </div>
+  </section>
+
+  <!-- DESK -->
+  <section class="block" id="desk" aria-labelledby="desk-h">
+    <div class="container">
+      <div class="head">
+        <h2 id="desk-h">The desk, one card at a time</h2>
+        <p>The glasses show one position or one decision, never a chart. The phone keeps the rest: armed rules, every order with its exchange id, and your tilt score.</p>
+      </div>
+
+      <div class="window" role="img" aria-label="The Sidecar desk: away rules on the left, the decision the glasses show on the right">
+        <div class="window__bar">
+          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="window__title">Sidecar <span>/</span> Away rules</span>
+          <span class="badge">testnet</span>
+        </div>
+        <div class="window__body">
+          <ul class="rules">
+            <li><img src="/icons/ethereum.svg" alt=""><span><b>ETH</b><small>Close below 3,100 · 0.5</small></span><em class="st st--ask">Asking</em></li>
+            <li><img src="/icons/solana.svg" alt=""><span><b>SOL</b><small>Take half at 190 · 4</small></span><em class="st">Armed</em></li>
+            <li><img src="/icons/bitcoin.svg" alt=""><span><b>BTC</b><small>Alert at 70,000</small></span><em class="st">Armed</em></li>
+            <li><img src="/icons/ethereum.svg" alt=""><span><b>ETH</b><small>Stop to break even</small></span><em class="st st--done">Filled</em></li>
+            <li><img src="/icons/solana.svg" alt=""><span><b>SOL</b><small>Close above 210</small></span><em class="st st--done">Filled</em></li>
+            <li><img src="/icons/bitcoin.svg" alt=""><span><b>BTC</b><small>Trim a third at 68,500</small></span><em class="st st--done">Filled</em></li>
+          </ul>
+          <div class="window__open">
+            <div class="window__meta"><b>On the glasses</b><span>ETH rule hit, waiting for you</span></div>
+            <div class="window__lens" data-lens="decision"></div>
+            <ol class="chain" aria-hidden="true">
+              <li class="is-done">Hear</li><li class="is-done">Parse</li><li class="is-now">Confirm</li><li>Filled</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEPS -->
+  <section class="block" id="steps" aria-labelledby="steps-h">
+    <div class="container">
+      <div class="head">
+        <h2 id="steps-h">Away from the desk in three steps</h2>
+        <p>Nothing to unlock and no app to switch to. One sentence before you leave, one tap when it matters.</p>
+      </div>
+      <ol class="steps">
+        <li class="step">
+          <span class="step__n">01</span>
+          <h3>Arm a rule as you leave</h3>
+          <p>Say “away 1 hour, close ETH below 3,100” and tap once. The rule runs on your server.</p>
+          <div class="step__lens" data-lens="arm"></div>
+        </li>
+        <li class="step">
+          <span class="step__n">02</span>
+          <h3>See the rule fire</h3>
+          <p>ETH trades at 3,098. The glasses and Telegram ask together and count down from 10.</p>
+          <div class="step__lens" data-lens="fires"></div>
+        </li>
+        <li class="step">
+          <span class="step__n">03</span>
+          <h3>Tap the temple or the ring</h3>
+          <p>A market order goes to the testnet. The order id on the lens matches the exchange’s history.</p>
+          <div class="step__lens" data-lens="filled"></div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- FEATURES: stacking cards -->
+  <section class="block features" id="features" aria-labelledby="features-h">
+    <div class="container">
+      <div class="head">
+        <h2 id="features-h">Four ways to act without your phone</h2>
+        <p>Each one ends in a single tap on the temple or the R1 ring.</p>
+      </div>
+      <ol class="stack">
+        <li class="card" style="--i: 0">
+          <div class="card__text">
+            <p class="tag">Voice</p>
+            <h3>Takes orders by voice</h3>
+            <p>Hold the temple and say “trim ETH by half”. Whisper transcribes it on your Mac, a fixed grammar reads it, and the glasses show the order to confirm.</p>
+          </div>
+          <div class="card__visual"><div data-lens="voice"></div></div>
+        </li>
+        <li class="card" style="--i: 1">
+          <div class="card__text">
+            <p class="tag">Telegram</p>
+            <h3>Asks on Telegram too</h3>
+            <p>When the glasses app is closed, the same yes or no arrives in Telegram. Do it and Skip act on the same decision, and the first answer wins.</p>
+          </div>
+          <div class="card__visual card__visual--tg">
+            <div class="tg" role="img" aria-label="A Telegram message from the Sidecar bot asking to close 0.5 ETH, with Do it and Skip buttons">
+              <div class="tg__head"><img src="/icons/telegram.svg" alt=""><span><b>Sidecar bot</b><small>bot</small></span></div>
+              <div class="tg__msg">Rule hit: ETH below 3,100.0, now 3,098.0<br>SELL 0.5 ETH, about $1,549 (testnet)<br>Runs in 10s unless you skip.<time>14:02</time></div>
+              <div class="tg__keys"><span>Do it</span><span>Skip</span></div>
+            </div>
+          </div>
+        </li>
+        <li class="card" style="--i: 2">
+          <div class="card__text">
+            <p class="tag">Tilt Breaker</p>
+            <h3>Pauses trading when you tilt</h3>
+            <p>Fast, loud speech and revenge-sized orders raise a tilt score. At 70, new positions stop for 10 minutes; closing and reducing still work.</p>
+          </div>
+          <div class="card__visual"><div data-lens="tilt"></div></div>
+        </li>
+        <li class="card" style="--i: 3">
+          <div class="card__text">
+            <p class="tag">Flatten</p>
+            <h3>Closes everything in one tap</h3>
+            <p>Double tap for one card with every position and its total. Tap again, wait 3 seconds, and every position closes.</p>
+          </div>
+          <div class="card__visual"><div data-lens="panic"></div></div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- SAFETY -->
+  <section class="block safety" id="safety" aria-labelledby="safety-h">
+    <div class="container safety__grid">
+      <div>
+        <h2 id="safety-h">Rules every order follows</h2>
+        <p class="lead lead--ink">Sidecar sends nothing you did not tap, except a rule you armed yourself. Each order waits 3 seconds so a mis-tap can be cancelled, and a close is checked against the live position first.</p>
+        <ul class="checks">
+          <li>New orders stop at $5,000 and 3 a minute</li>
+          <li>A close never flips a position the other way</li>
+          <li>The local model drafts; you confirm</li>
+          <li>Exchange keys stay on the server, never in the glasses</li>
+        </ul>
+      </div>
+      <div class="safety__pov">
+        <img src="/pov-grace.jpg" alt="" loading="lazy">
+        <div data-pov="grace"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STACK -->
+  <section class="block" id="stack" aria-labelledby="stack-h">
+    <div class="container">
+      <div class="head">
+        <h2 id="stack-h">Runs on your own Mac</h2>
+        <p>Speech is transcribed by whisper.cpp and read by a fixed grammar on your machine. Only orders leave it, for the exchange testnet, and messages for your Telegram.</p>
+      </div>
+      <div class="arch" data-arch role="img" aria-label="Taps and speech from the G2 glasses and R1 ring go to the Sidecar server on your Mac, which talks to the exchange testnet, Telegram, and Whisper and Llama running locally">
+        <svg class="arch__wires" aria-hidden="true"></svg>
+        <div class="arch__col">
+          <div class="node" data-arch-in><span class="node__ic node__ic--line"><img src="/icons/ui-glasses.svg" alt=""></span><span><b>Even G2 and R1</b><small>Taps, swipes, voice</small></span></div>
+          <div class="node" data-arch-in><span class="node__ic node__ic--line"><img src="/icons/ui-smartphone.svg" alt=""></span><span><b>Phone mirror</b><small>The Even app page</small></span></div>
+        </div>
+        <div class="hub" data-arch-hub>
+          <span class="node__ic node__ic--big"><img src="/icons/nodejs.svg" alt=""></span>
+          <b>Sidecar server</b>
+          <small>On your Mac, all day</small>
+          <ul><li>Rules engine</li><li>Decision queue</li><li>Voice grammar</li><li>Tilt score</li></ul>
+        </div>
+        <div class="arch__col">
+          <div class="node" data-arch-out><span class="node__ic node__ic--line"><img src="/icons/ui-candlestick-chart.svg" alt=""></span><span><b>Bybit testnet</b><small>Orders and prices</small></span></div>
+          <div class="node" data-arch-out><span class="node__ic"><img src="/icons/telegram.svg" alt=""></span><span><b>Telegram</b><small>Do it or Skip</small></span></div>
+          <div class="node" data-arch-out><span class="node__ic node__ic--line"><img src="/icons/ollama.svg" alt=""></span><span><b>Whisper and Llama</b><small>Speech, on device</small></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUESTIONS -->
+  <section class="block" id="questions" aria-labelledby="questions-h">
+    <div class="container faq">
+      <div>
+        <h2 id="questions-h">Questions</h2>
+        <p class="muted">What people ask before they put it on.</p>
+        <div class="faq__lens" data-lens="listen"></div>
+      </div>
+      <dl class="faq__list">
+        <div><dt>Do I need G2 glasses to try it?</dt><dd>No. It runs in the Even Hub simulator and in a browser, where hold to talk uses your laptop’s microphone.</dd></div>
+        <div><dt>Does Sidecar trade real money?</dt><dd>No. Every order goes to an exchange testnet, and paper mode needs no keys at all.</dd></div>
+        <div><dt>What if the glasses app is closed?</dt><dd>Rules keep running on the server. A hit goes to Telegram with Do it and Skip, and runs after 10 seconds.</dd></div>
+        <div><dt>Does an AI place the trades?</dt><dd>No. A fixed grammar reads your words. Llama may draft an odd phrase, and a draft still needs your tap.</dd></div>
+        <div><dt>Which voice commands work?</dt><dd>Buy, sell, trim, close, stop at a price, break even, away rules, I’m back and flatten everything.</dd></div>
+        <div><dt>What does it cost to run?</dt><dd>Nothing. Whisper, Llama, the server and the exchange testnet all run free.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- CLOSE -->
+  <section class="close" aria-labelledby="close-h">
+    <div class="container close__inner">
+      <h2 id="close-h">Try a rule on the desk</h2>
+      <p>Paper mode needs no keys. Testnet keys make every order a real test order.</p>
+      <a class="btn btn--primary btn--lg" href="/">Open the desk <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="container foot__inner">
+    <a class="logo" href="#top"><span class="logo__dot" aria-hidden="true"></span>Sidecar</a>
+    <p>A hands-free trading desk for Even G2 glasses, built for the Heads Up hackathon. Testnet only.</p>
+    <p class="foot__small">Product names and logos are trademarks of their owners.</p>
+  </div>
+</footer>
+
+<script type="module" src="/src/story/story.ts"></script>
+</body>
 </html>

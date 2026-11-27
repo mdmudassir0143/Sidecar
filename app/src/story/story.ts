@@ -1,115 +1,116 @@
 import { renderScreen } from '@sidecar/shared'
 import { createLens } from '../companion/mirror'
 import { createPov } from '../pov/pov'
-import { hero, steps, type Frame } from './fixtures'
+import { glassesShot } from '../pov/shot'
+import { frames, type Frame } from './fixtures'
+import '@fontsource/instrument-sans/400.css'
+import '@fontsource/instrument-sans/500.css'
+import '../lens-only.css'
 import './story.css'
 
-// Filled in for the submission (README has the same links). Empty links are not shown.
-const REPO_URL = ''
-const VIDEO_URL = ''
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 
-const root = document.getElementById('story')!
+// Every lens on this page is drawn by the same renderScreen the glasses use.
 const screen = (f: Frame) => renderScreen(f.view, f.ctx)
 
-const link = (href: string, text: string) => (href ? `<a href="${href}">${text}</a>` : '')
-
-root.innerHTML = `
-  <section class="wear" data-wear aria-label="Wearing Sidecar">
-    <div class="wear-stage">
-      <div class="wear-pov" data-pov></div>
-      <div class="wear-tint"></div>
-      <div class="wear-title">
-        <p class="wordmark">Sidecar</p>
-        <h1>Your trading desk, when you leave it.</h1>
-        <p class="lede">A hands-free trading desk for Even G2 glasses. Tell it what to do before you step away. While you're out, every decision is one glance and one tap.</p>
-        <p class="fine">Built for the Heads Up hackathon. Exchanges and Stocks track. Bybit testnet only.</p>
-      </div>
-      <p class="cue" data-cue>Scroll to take the glasses off</p>
-    </div>
-  </section>
-
-  <section class="story" aria-label="How a trade happens while you're away">
-    <ol class="steps">
-      ${steps
-        .map(
-          (s, i) => `
-        <li class="step" data-i="${i}">
-          <span class="n">${i + 1}</span>
-          <h2>${s.title}</h2>
-          ${s.said ? `<p class="said">“${s.said}”</p>` : ''}
-          <p>${s.body}</p>
-          <div class="step-lens" data-step-lens="${i}"></div>
-        </li>`,
-        )
-        .join('')}
-    </ol>
-    <div class="pin" aria-hidden="true">
-      <div class="pin-inner">
-        <div data-pin-lens></div>
-        <p class="pin-caption" data-caption>${steps[0].title}</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="how" id="how">
-    <h2>How it's built</h2>
-    <ol class="flow">
-      <li><strong>Even G2 and R1 ring</strong><span>One card on the lens. Tap, swipe, hold to talk.</span></li>
-      <li><strong>Sidecar server, on your Mac</strong><span>Whisper and Llama run locally. Rules run here, all day.</span></li>
-      <li><strong>Bybit testnet</strong><span>Real orders, test money. Keys never leave the server.</span></li>
-      <li><strong>Telegram</strong><span>The same yes or no when the glasses app is closed.</span></li>
-    </ol>
-    <ul class="facts">
-      <li>Nothing is sent without a tap, except a rule you armed yourself.</li>
-      <li>Every order waits 3 seconds so a mis-tap can be cancelled.</li>
-      <li>The local model only drafts orders. A draft still needs your tap.</li>
-    </ul>
-  </section>
-
-  <footer class="foot">
-    <span>Testnet only. No keys in the app.</span>
-    <span class="links">${link(REPO_URL, 'Source code')}${link(VIDEO_URL, 'Demo video')}<a href="/">Open the desk</a></span>
-  </footer>`
-
-// Opening: you're wearing the glasses. The display cycles through a rule firing; scrolling takes the glasses off.
-const pov = createPov('Wearing the glasses: the display floats over the street')
-root.querySelector('[data-pov]')!.append(pov.el)
-const reel = [hero, steps[1].frame, steps[2].frame]
-let shot = 0
-pov.show(screen(reel[0]))
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-if (!still) setInterval(() => pov.show(screen(reel[(shot = (shot + 1) % reel.length)])), 2600)
-
-const wear = root.querySelector<HTMLElement>('[data-wear]')!
-const onScroll = () => {
-  const r = wear.getBoundingClientRect()
-  const p = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)))
-  wear.style.setProperty('--p', p.toFixed(3))
+// Hero: the glasses from the front, a different display in each lens.
+const shot = document.querySelector<HTMLElement>('[data-shot]')
+if (shot) {
+  shot.innerHTML = glassesShot({
+    date: 'Thu 27 Nov',
+    time: '14:02',
+    price: 'ETH 3,098  ▼0.8%',
+    rule: ['Rule hit', 'ETH < 3,100', 'SELL 0.5 ETH', 'tap to send · 8s'],
+  })
 }
-addEventListener('scroll', () => requestAnimationFrame(onScroll), { passive: true })
-onScroll()
-requestAnimationFrame(() => wear.classList.add('on'))
 
-// Mobile and reduced motion: each step carries its own lens.
-root.querySelectorAll<HTMLElement>('[data-step-lens]').forEach(el => {
-  const l = createLens(`Lens: ${steps[Number(el.dataset.stepLens)].title}`)
-  el.append(l.frame)
-  l.show(screen(steps[Number(el.dataset.stepLens)].frame))
+document.querySelectorAll<HTMLElement>('[data-pov]').forEach(slot => {
+  const f = frames[slot.dataset.pov as keyof typeof frames]
+  const pov = createPov('Wearing the glasses: an order counting down before it is sent')
+  slot.append(pov.el)
+  pov.show(screen(f))
 })
 
-// Desktop: one pinned lens that follows the step in the middle of the screen.
-const pin = createLens()
-root.querySelector('[data-pin-lens]')!.append(pin.frame)
-const caption = root.querySelector<HTMLElement>('[data-caption]')!
-const items = [...root.querySelectorAll<HTMLElement>('.step')]
-const activate = (i: number) => {
-  items.forEach((el, j) => el.classList.toggle('on', j === i))
-  pin.show(screen(steps[i].frame))
-  caption.textContent = `${i + 1} of ${steps.length}: ${steps[i].title}`
+document.querySelectorAll<HTMLElement>('[data-lens]').forEach(slot => {
+  const f = frames[slot.dataset.lens as keyof typeof frames]
+  const lens = createLens()
+  slot.append(lens.frame)
+  lens.show(screen(f))
+})
+
+// Problem: each word inks in as the statement crosses the middle of the screen, and back on the way up.
+const statement = document.querySelector<HTMLElement>('[data-highlight]')
+if (statement && !reduced) {
+  const wrapWords = (node: Node) => {
+    for (const child of [...node.childNodes]) {
+      if (child.nodeType === Node.TEXT_NODE) {
+        const frag = document.createDocumentFragment()
+        for (const part of (child.textContent ?? '').split(/(\s+)/)) {
+          if (!part) continue
+          if (/^\s+$/.test(part)) frag.append(part)
+          else {
+            const w = document.createElement('span')
+            w.className = 'w'
+            w.textContent = part
+            frag.append(w)
+          }
+        }
+        child.replaceWith(frag)
+      } else {
+        wrapWords(child)
+      }
+    }
+  }
+  wrapWords(statement)
+  const words = [...statement.querySelectorAll<HTMLElement>('.w')]
+  const update = () => {
+    const r = statement.getBoundingClientRect()
+    const mid = innerHeight * 0.62
+    const p = Math.min(1, Math.max(0, (mid - r.top) / Math.max(1, r.height)))
+    const lit = Math.round(p * words.length)
+    words.forEach((w, i) => w.classList.toggle('on', i < lit))
+  }
+  addEventListener('scroll', () => requestAnimationFrame(update), { passive: true })
+  update()
 }
-activate(0)
-const io = new IntersectionObserver(
-  entries => entries.filter(e => e.isIntersecting).forEach(e => activate(Number((e.target as HTMLElement).dataset.i))),
-  { rootMargin: '-45% 0px -45% 0px' },
-)
-items.forEach(el => io.observe(el))
+
+// Architecture: wires from each input to the server and from the server to each service, with pulses.
+const arch = document.querySelector<HTMLElement>('[data-arch]')
+if (arch) {
+  const svg = arch.querySelector<SVGSVGElement>('.arch__wires')!
+  const hub = arch.querySelector<HTMLElement>('[data-arch-hub]')!
+  const draw = () => {
+    const a = arch.getBoundingClientRect()
+    svg.setAttribute('viewBox', `0 0 ${a.width} ${a.height}`)
+    if (getComputedStyle(arch).gridTemplateColumns.split(' ').length < 3) {
+      svg.innerHTML = ''
+      return
+    }
+    const h = hub.getBoundingClientRect()
+    let out = ''
+    let i = 0
+    const wire = (x1: number, y1: number, x2: number, y2: number) => {
+      const mx = (x1 + x2) / 2
+      const d = `M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`
+      out += `<path class="arch__wire" d="${d}"/><path class="arch__pulse" d="${d}" pathLength="100" style="--d:${(i++ * 0.4).toFixed(1)}s"/>`
+    }
+    arch.querySelectorAll<HTMLElement>('[data-arch-in]').forEach(n => {
+      const r = n.getBoundingClientRect()
+      wire(r.right - a.left, r.top + r.height / 2 - a.top, h.left - a.left, h.top + h.height / 2 - a.top)
+    })
+    arch.querySelectorAll<HTMLElement>('[data-arch-out]').forEach(n => {
+      const r = n.getBoundingClientRect()
+      wire(h.right - a.left, h.top + h.height / 2 - a.top, r.left - a.left, r.top + r.height / 2 - a.top)
+    })
+    svg.innerHTML = out
+  }
+  new ResizeObserver(draw).observe(arch)
+  // Pulses run three rounds when the diagram comes into view and rest; the pointer starts them again.
+  const play = () => {
+    arch.classList.remove('is-live')
+    void arch.offsetWidth
+    arch.classList.add('is-live')
+  }
+  new IntersectionObserver(([e]) => e.isIntersecting && play(), { threshold: 0.35 }).observe(arch)
+  arch.addEventListener('pointerenter', play)
+}

@@ -8,7 +8,7 @@ function rand(seed: number) {
   return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646
 }
 
-/** An evening street, out of focus: what the wearer sees behind the HUD. Drawn, not photographed. */
+/** An evening street, out of focus: what the wearer sees behind the display. Drawn in code. */
 function sceneSvg(): string {
   const r = rand(7)
   const bokeh = Array.from({ length: 70 }, () => {
@@ -32,63 +32,137 @@ function sceneSvg(): string {
   }).join('')
   return `<svg class="pov-scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs>
-      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#0b1622"/><stop offset="0.55" stop-color="#1c2a3a"/><stop offset="1" stop-color="#3a2f2a"/>
-      </linearGradient>
-      <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#191d22"/><stop offset="1" stop-color="#07090b"/>
-      </linearGradient>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1622"/><stop offset="0.55" stop-color="#1c2a3a"/><stop offset="1" stop-color="#3a2f2a"/></linearGradient>
+      <linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#191d22"/><stop offset="1" stop-color="#07090b"/></linearGradient>
     </defs>
-    <rect width="1600" height="900" fill="url(#sky)"/>
-    ${towers}
+    <rect width="1600" height="900" fill="url(#sky)"/>${towers}
     <path d="M0 900 L640 610 L960 610 L1600 900 Z" fill="url(#road)"/>
-    <g class="pov-bokeh">${bokeh}</g>
+    <g>${bokeh}</g>
   </svg>`
 }
 
-/** Inside of the G2 frame as seen while wearing it: two rounded lenses, rims, nose bridge, dark periphery. */
-const FRAME = `<svg class="pov-frame" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-  <defs>
-    <mask id="pov-lenses">
-      <rect width="1600" height="900" fill="white"/>
-      <rect x="10" y="60" width="790" height="760" rx="330" fill="black"/>
-      <rect x="800" y="60" width="790" height="760" rx="330" fill="black"/>
-    </mask>
-    <radialGradient id="pov-vignette" cx="0.5" cy="0.48" r="0.75">
-      <stop offset="0.55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.55"/>
-    </radialGradient>
-    <filter id="pov-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="22"/></filter>
-  </defs>
-  <rect width="1600" height="900" fill="url(#pov-vignette)"/>
-  <rect width="1600" height="900" fill="#040506" mask="url(#pov-lenses)" filter="url(#pov-soft)"/>
-  <rect x="10" y="60" width="790" height="760" rx="330" fill="none" stroke="#101316" stroke-opacity="0.85" stroke-width="40" filter="url(#pov-soft)"/>
-  <rect x="800" y="60" width="790" height="760" rx="330" fill="none" stroke="#101316" stroke-opacity="0.85" stroke-width="40" filter="url(#pov-soft)"/>
-  <rect x="36" y="84" width="738" height="712" rx="306" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="2"/>
-  <rect x="826" y="84" width="738" height="712" rx="306" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="2"/>
-  <path d="M776 230 Q800 214 824 230 L824 330 Q800 316 776 330 Z" fill="#0b0d0f" opacity="0.85" filter="url(#pov-soft)"/>
-  <path d="M690 900 Q800 770 910 900 Z" fill="#050607" opacity="0.8" filter="url(#pov-soft)"/>
-</svg>`
+interface Lens { x: number; y: number; w: number; h: number; rx: number; hud: { cx: number; cy: number; w: number } }
+
+/**
+ * Two lens layouts in SVG units. Binocular: both eyes side by side, each display nudged toward the nose
+ * (the two images fuse into one in front of you). Mono: one eye, for narrow frames.
+ */
+type Eyes = 'both' | 'one' | 'tall'
+const LAYOUTS: Record<Eyes, { vb: [number, number]; align: string; lenses: Lens[] }> = {
+  both: {
+    vb: [1600, 900],
+    align: 'xMidYMid slice',
+    lenses: [
+      { x: 36, y: 70, w: 744, h: 740, rx: 300, hud: { cx: 430, cy: 232, w: 500 } },
+      { x: 820, y: 70, w: 744, h: 740, rx: 300, hud: { cx: 1170, cy: 232, w: 500 } },
+    ],
+  },
+  one: {
+    vb: [1000, 820],
+    align: 'xMidYMid slice',
+    lenses: [{ x: 50, y: 40, w: 900, h: 740, rx: 300, hud: { cx: 500, cy: 410, w: 700 } }],
+  },
+  tall: {
+    vb: [900, 1200],
+    align: 'xMidYMin slice',
+    lenses: [{ x: 40, y: 60, w: 820, h: 760, rx: 300, hud: { cx: 450, cy: 440, w: 720 } }],
+  },
+}
+
+let uid = 0
+
+function frameSvg(mode: Eyes, id: number): string {
+  const { vb, align, lenses } = LAYOUTS[mode]
+  const [W, H] = vb
+  const holes = lenses.map(l => `<rect x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" rx="${l.rx}" fill="black"/>`).join('')
+  const rims = lenses
+    .map(
+      l => `<rect x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" rx="${l.rx}" fill="none" stroke="#101316" stroke-opacity="0.9" stroke-width="44" filter="url(#soft-${id})"/>
+      <rect x="${l.x + 14}" y="${l.y + 14}" width="${l.w - 28}" height="${l.h - 28}" rx="${l.rx - 14}" fill="url(#glare-${id})"/>`,
+    )
+    .join('')
+  const bridge = mode === 'both'
+    ? `<path d="M772 250 Q800 232 828 250 L828 360 Q800 344 772 360 Z" fill="#0b0d0f" opacity="0.9" filter="url(#soft-${id})"/>
+       <path d="M700 ${H} Q800 780 900 ${H} Z" fill="#050607" opacity="0.85" filter="url(#soft-${id})"/>`
+    : ''
+  return `<svg class="pov-frame" viewBox="0 0 ${W} ${H}" preserveAspectRatio="${align}" aria-hidden="true">
+    <defs>
+      <mask id="holes-${id}"><rect width="${W}" height="${H}" fill="white"/>${holes}</mask>
+      <filter id="soft-${id}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="20"/></filter>
+      <radialGradient id="vig-${id}" cx="0.5" cy="0.45" r="0.75"><stop offset="0.6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.5"/></radialGradient>
+      <linearGradient id="glare-${id}" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#cfe9ff" stop-opacity="0.07"/><stop offset="0.28" stop-color="#cfe9ff" stop-opacity="0"/>
+        <stop offset="0.8" stop-color="#9bea8f" stop-opacity="0"/><stop offset="1" stop-color="#9bea8f" stop-opacity="0.05"/>
+      </linearGradient>
+    </defs>
+    <rect width="${W}" height="${H}" fill="url(#vig-${id})"/>
+    <rect width="${W}" height="${H}" fill="#040506" mask="url(#holes-${id})" filter="url(#soft-${id})"/>
+    ${rims}${bridge}
+  </svg>`
+}
 
 export interface Pov {
   el: HTMLElement
   show(s: ScreenModel): void
 }
 
-/** The wearer's view: the world, the G2 frame, and the green display floating in front. */
+/**
+ * The wearer's view: the street, the inside of the G2 frame, and the display projected into each lens.
+ * Wide frames (1.6:1 and up) show both eyes; narrower frames show one lens, a tall one on a phone.
+ */
 export function createPov(label = 'What you see wearing the glasses'): Pov {
+  const id = ++uid
   const el = document.createElement('div')
   el.className = 'pov'
   el.setAttribute('role', 'img')
   el.setAttribute('aria-label', label)
-  el.innerHTML = `${sceneSvg()}${FRAME}<div class="pov-hud"><div class="pov-hud-inner"></div></div>`
-  const hud = el.querySelector<HTMLElement>('.pov-hud')!
-  const inner = el.querySelector<HTMLElement>('.pov-hud-inner')!
-  new ResizeObserver(() => inner.style.setProperty('--k', String(hud.clientWidth / 576))).observe(hud)
+  let current: ScreenModel | null = null
+  let mode: Eyes | null = null
+
+  const paint = () => {
+    if (!current) return
+    const html = mirrorHtml(current)
+    el.querySelectorAll<HTMLElement>('[data-hud]').forEach(h => (h.innerHTML = html))
+  }
+  /** Places each eye's display where its lens is, using the same crop maths as the SVG's preserveAspectRatio. */
+  const place = () => {
+    if (!mode) return
+    const { vb, align, lenses } = LAYOUTS[mode]
+    const W = el.clientWidth, H = el.clientHeight
+    const s = Math.max(W / vb[0], H / vb[1])
+    const ax = align.startsWith('xMid') ? 0.5 : 0
+    const ay = align.includes('YMid') ? 0.5 : 0
+    const ox = (W - vb[0] * s) * ax, oy = (H - vb[1] * s) * ay
+    el.querySelectorAll<HTMLElement>('[data-hud]').forEach((h, i) => {
+      const l = lenses[i]
+      const k = (l.hud.w / 576) * s
+      h.style.left = `${ox + (l.hud.cx - l.hud.w / 2) * s}px`
+      h.style.top = `${oy + (l.hud.cy - (288 * l.hud.w) / 576 / 2) * s}px`
+      h.style.transform = `scale(${k})`
+    })
+  }
+  const layout = () => {
+    const w = el.clientWidth || 1600
+    const h = el.clientHeight || 900
+    const r = w / h
+    const next: Eyes = r >= 1.6 ? 'both' : r >= 0.9 ? 'one' : 'tall'
+    if (next !== mode) {
+      mode = next
+      el.dataset.eyes = next
+      el.innerHTML = `${sceneSvg()}${frameSvg(next, id)}${LAYOUTS[next].lenses.map(() => '<div class="pov-hud" data-hud></div>').join('')}`
+      paint()
+    }
+    place()
+  }
+  new ResizeObserver(layout).observe(el)
+  layout()
+
   return {
     el,
     show: s => {
       if (s.layout === 'exit') return
-      inner.innerHTML = mirrorHtml(s)
+      current = s
+      paint()
     },
   }
 }

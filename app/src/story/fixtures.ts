@@ -39,3 +39,21 @@ export const steps: Step[] = [
     frame: { view: { v: 'tilt', until: now + 598_000 }, ctx },
   },
 ]
+
+const btc = { symbol: 'BTCUSDT', side: 'Buy' as const, size: 0.02, avgPrice: 66800, markPrice: 67412, unrealisedPnl: 12.24, stopLoss: null, liqPrice: 54100 }
+const sol = { symbol: 'SOLUSDT', side: 'Sell' as const, size: 4, avgPrice: 190, markPrice: 186.9, unrealisedPnl: 12.4, stopLoss: 198, liqPrice: 231 }
+const trim: PendingOrder = { ...close, id: 'v', qty: 0.25, notionalUsd: 795.6, label: 'SELL 0.25 ETH', origin: 'voice' }
+
+/** Named moments for the landing page. */
+export const frames = {
+  hero: { view: { v: 'decision', decision, queued: 0 }, ctx } as Frame,
+  arm: steps[0].frame,
+  fires: steps[1].frame,
+  filled: steps[2].frame,
+  decision: { view: { v: 'decision', decision, queued: 1 }, ctx } as Frame,
+  voice: { view: { v: 'confirm', order: trim }, ctx } as Frame,
+  tilt: steps[3].frame,
+  panic: { view: { v: 'panic', count: 3, pnl: 40.84 }, ctx: { ...ctx, positions: [eth, btc, sol] } } as Frame,
+  grace: { view: { v: 'grace', order: trim, endsAt: now + 2000 }, ctx } as Frame,
+  listen: { view: { v: 'thinking', text: 'move stop to break even on eth' }, ctx } as Frame,
+}

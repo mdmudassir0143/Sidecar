@@ -63,7 +63,6 @@ export function mountCompanion(root: HTMLElement, hooks: CompanionHooks) {
   const $ = (sel: string) => root.querySelector(sel) as HTMLElement
   const lens = createLens()
   const pov = createPov()
-  pov.el.classList.add('close')
   const slot = $('[data-lens-slot]')
   slot.append(lens.frame)
   root.querySelectorAll<HTMLButtonElement>('[data-view]').forEach(b =>

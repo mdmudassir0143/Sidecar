@@ -34,6 +34,14 @@ export function createLens(label = 'What the glasses show'): { frame: HTMLElemen
   inner.setAttribute('role', 'img')
   inner.setAttribute('aria-label', label)
   frame.append(inner)
-  new ResizeObserver(() => inner.style.setProperty('--k', String(frame.clientWidth / 576))).observe(frame)
+  // An inner margin keeps the display's own boxes clear of the lens's rounded edge.
+  new ResizeObserver(() => {
+    const w = frame.clientWidth, h = frame.clientHeight || w / 2
+    const pad = Math.round(Math.min(w, h * 2) * 0.035)
+    const k = Math.min((w - 2 * pad) / 576, (h - 2 * pad) / 288)
+    inner.style.setProperty('--k', String(k))
+    inner.style.left = `${(w - 576 * k) / 2}px`
+    inner.style.top = `${(h - 288 * k) / 2}px`
+  }).observe(frame)
   return { frame, show: s => renderMirror(inner, s) }
 }
