@@ -9,3 +9,12 @@ dist/
 tmp/
 .DS_Store
 .superpowers/
+
+# Editor and coding-agent folders
+.vscode/
+.claude/
+.agents/
+skills-lock.json
+
+# Local mock-up tool (machine-specific font paths)
+app/tools/pov-samples.html
