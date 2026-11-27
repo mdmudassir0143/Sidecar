@@ -20,7 +20,7 @@ import { routeParse } from './voice/route'
 import { warmUp } from './voice/llm'
 import { Rules } from './rules'
 import { Decisions } from './decisions'
-import { wireHandoff } from './handoff'
+import { handoffRoutes, wireHandoff } from './handoff'
 import { startTelegram } from './telegram'
 import { Panic, wirePanic } from './panic'
 import { Tilt, wireTilt, tiltRoutes } from './tilt'
@@ -94,6 +94,10 @@ wireTilt(session, tilt, orders)
 wireAlerts(session, alerts) // after mirrorExtra and wireHandoff: it chains onto both
 alerts.onFire((a, price) => void telegram?.notify(`Alert: ${alertText(a)}, now ${fmtPrice(price)}`))
 
-const app = await buildHttp({ config, onClient: c => session.attach(c), routes: a => { orderRoutes(a, session); alertRoutes(a, alerts, () => session.pushMirror()); tiltRoutes(a, tilt, () => session.pushMirror()) } })
+const app = await buildHttp({ config, onClient: c => session.attach(c), routes: a => { handoffRoutes(a, session); orderRoutes(a, session); alertRoutes(a, alerts, () => session.pushMirror()); tiltRoutes(a, tilt, () => {
+  // Lifting the lock early also clears the TILT LOCK card from the lens.
+  if (session.view.v === 'tilt') session.toDesk()
+  else session.pushMirror()
+}) } })
 await app.listen({ port: config.port, host: config.host })
 console.log(`Sidecar server on http://localhost:${config.port} (${config.paper ? `paper, prices from ${venue}` : venue})`)

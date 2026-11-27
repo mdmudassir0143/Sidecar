@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { coin, fmtPrice, type ArmedRule, type Decision, type View } from '@sidecar/shared'
 import type { Session } from './session'
 import type { Rules } from './rules'
@@ -107,4 +108,39 @@ export function wireHandoff(session: Session, d: HandoffDeps): void {
     }
   }, 5000)
   t.unref?.()
+}
+
+const Sym = z.string().regex(/^[A-Z0-9]{2,12}USDT$/)
+const Price = z.number().finite().positive()
+const RuleSpecSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('close_below'), symbol: Sym, price: Price }),
+  z.object({ kind: z.literal('close_above'), symbol: Sym, price: Price }),
+  z.object({ kind: z.literal('reduce_at'), symbol: Sym, price: Price, fraction: z.number().gt(0).lte(1) }),
+  z.object({ kind: z.literal('alert_at'), symbol: Sym, price: Price }),
+])
+const ReviewBody = z.object({ minutes: z.number().int().min(5).max(24 * 60), rules: z.array(RuleSpecSchema).min(1).max(4) })
+
+/** What the rule routes need from the session (kept narrow so tests can fake it). */
+export interface HandoffRouteSession {
+  isBlocking(): boolean
+  show(v: View): void
+  onBack?: () => void
+}
+
+/**
+ * Setting rules from the desk page. Like the voice path, nothing is armed from the phone: the rules go to the lens
+ * as the same review card, and one tap on the glasses arms them. Disarm is the "I'm back" command.
+ */
+export function handoffRoutes(app: import('fastify').FastifyInstance, session: HandoffRouteSession): void {
+  app.post('/rules/review', async (req, reply) => {
+    const parsed = ReviewBody.safeParse(req.body)
+    if (!parsed.success) return reply.code(400).send({ error: 'Check the rules: a coin, a price above 0, and 1 to 4 rules.' })
+    if (session.isBlocking()) return reply.code(409).send({ error: 'The lens is busy. Finish or cancel what is on it, then send again.' })
+    session.show({ v: 'handoff_review', minutes: parsed.data.minutes, rules: parsed.data.rules })
+    return { ok: true }
+  })
+  app.post('/rules/disarm', async () => {
+    session.onBack?.()
+    return { ok: true }
+  })
 }

@@ -53,8 +53,8 @@ const LAYOUTS: Record<Eyes, { vb: [number, number]; align: string; lenses: Lens[
     vb: [1600, 900],
     align: 'xMidYMid slice',
     lenses: [
-      { x: 36, y: 70, w: 744, h: 740, rx: 300, hud: { cx: 430, cy: 232, w: 500 } },
-      { x: 820, y: 70, w: 744, h: 740, rx: 300, hud: { cx: 1170, cy: 232, w: 500 } },
+      { x: 36, y: 70, w: 744, h: 740, rx: 300, hud: { cx: 408, cy: 440, w: 500 } },
+      { x: 820, y: 70, w: 744, h: 740, rx: 300, hud: { cx: 1192, cy: 440, w: 500 } },
     ],
   },
   one: {
@@ -71,9 +71,13 @@ const LAYOUTS: Record<Eyes, { vb: [number, number]; align: string; lenses: Lens[
 
 let uid = 0
 
-function frameSvg(mode: Eyes, id: number): string {
-  const { vb, align, lenses } = LAYOUTS[mode]
+/** `fit`: when the view is narrower than the layout, both lenses still show (letterboxed) instead of being cropped. */
+function frameSvg(mode: Eyes, id: number, fit = false): string {
+  const { vb, lenses } = LAYOUTS[mode]
+  const align = fit ? 'xMidYMid meet' : LAYOUTS[mode].align
   const [W, H] = vb
+  // The dark inside of the frame reaches past the viewBox, so a letterboxed fit has no bright edges.
+  const far = `x="-${W}" y="-${H}" width="${W * 3}" height="${H * 3}"`
   const holes = lenses.map(l => `<rect x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" rx="${l.rx}" fill="black"/>`).join('')
   const rims = lenses
     .map(
@@ -85,9 +89,9 @@ function frameSvg(mode: Eyes, id: number): string {
     ? `<path d="M772 250 Q800 232 828 250 L828 360 Q800 344 772 360 Z" fill="#0b0d0f" opacity="0.9" filter="url(#soft-${id})"/>
        <path d="M700 ${H} Q800 780 900 ${H} Z" fill="#050607" opacity="0.85" filter="url(#soft-${id})"/>`
     : ''
-  return `<svg class="pov-frame" viewBox="0 0 ${W} ${H}" preserveAspectRatio="${align}" aria-hidden="true">
+  return `<svg class="pov-frame" viewBox="0 0 ${W} ${H}" preserveAspectRatio="${align}" overflow="visible" aria-hidden="true">
     <defs>
-      <mask id="holes-${id}"><rect width="${W}" height="${H}" fill="white"/>${holes}</mask>
+      <mask id="holes-${id}" maskUnits="userSpaceOnUse" ${far}><rect ${far} fill="white"/>${holes}</mask>
       <filter id="soft-${id}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="20"/></filter>
       <radialGradient id="vig-${id}" cx="0.5" cy="0.45" r="0.75"><stop offset="0.6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.5"/></radialGradient>
       <linearGradient id="glare-${id}" x1="0" y1="0" x2="1" y2="1">
@@ -96,7 +100,7 @@ function frameSvg(mode: Eyes, id: number): string {
       </linearGradient>
     </defs>
     <rect width="${W}" height="${H}" fill="url(#vig-${id})"/>
-    <rect width="${W}" height="${H}" fill="#040506" mask="url(#holes-${id})" filter="url(#soft-${id})"/>
+    <rect ${far} fill="#040506" mask="url(#holes-${id})" filter="url(#soft-${id})"/>
     ${rims}${bridge}
   </svg>`
 }
@@ -118,6 +122,7 @@ export function createPov(label = 'What you see wearing the glasses'): Pov {
   el.setAttribute('aria-label', label)
   let current: ScreenModel | null = null
   let mode: Eyes | null = null
+  let fit = false
 
   const paint = () => {
     if (!current) return
@@ -129,9 +134,9 @@ export function createPov(label = 'What you see wearing the glasses'): Pov {
     if (!mode) return
     const { vb, align, lenses } = LAYOUTS[mode]
     const W = el.clientWidth, H = el.clientHeight
-    const s = Math.max(W / vb[0], H / vb[1])
-    const ax = align.startsWith('xMid') ? 0.5 : 0
-    const ay = align.includes('YMid') ? 0.5 : 0
+    const s = fit ? Math.min(W / vb[0], H / vb[1]) : Math.max(W / vb[0], H / vb[1])
+    const ax = fit || align.startsWith('xMid') ? 0.5 : 0
+    const ay = fit || align.includes('YMid') ? 0.5 : 0
     const ox = (W - vb[0] * s) * ax, oy = (H - vb[1] * s) * ay
     el.querySelectorAll<HTMLElement>('[data-hud]').forEach((h, i) => {
       const l = lenses[i]
@@ -145,16 +150,25 @@ export function createPov(label = 'What you see wearing the glasses'): Pov {
     const w = el.clientWidth || 1600
     const h = el.clientHeight || 900
     const r = w / h
-    const next: Eyes = r >= 1.6 ? 'both' : r >= 0.9 ? 'one' : 'tall'
-    if (next !== mode) {
+    // Wearing them (the companion's Wear mode) is always both eyes, fitted if the screen is narrow.
+    const worn = el.classList.contains('wearing')
+    const next: Eyes = worn || r >= 1.6 ? 'both' : r >= 0.9 ? 'one' : 'tall'
+    const nextFit = worn && r < 1600 / 900
+    if (next !== mode || nextFit !== fit) {
       mode = next
+      fit = nextFit
       el.dataset.eyes = next
-      el.innerHTML = `${sceneSvg()}${frameSvg(next, id)}${LAYOUTS[next].lenses.map(() => '<div class="pov-hud" data-hud></div>').join('')}`
+      el.innerHTML = `${sceneSvg()}${frameSvg(next, id, fit)}${LAYOUTS[next].lenses.map(() => '<div class="pov-hud" data-hud></div>').join('')}<p class="pov-hint">Click = tap · scroll or ↑ ↓ = swipe · Backspace = back · Esc to take them off</p>`
       paint()
     }
     place()
   }
   new ResizeObserver(layout).observe(el)
+  el.addEventListener('pointermove', e => {
+    const b = el.getBoundingClientRect()
+    el.style.setProperty('--look-x', (((e.clientX - b.left) / b.width) * 2 - 1).toFixed(3))
+    el.style.setProperty('--look-y', (((e.clientY - b.top) / b.height) * 2 - 1).toFixed(3))
+  })
   layout()
 
   return {

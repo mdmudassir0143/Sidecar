@@ -2,7 +2,23 @@
 .pov { position: relative; overflow: hidden; background: #05080b; isolation: isolate; }
 .pov-hud, .pov-hud * { box-sizing: border-box; }
 .pov-scene, .pov-frame { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.pov-scene { filter: blur(5px) saturate(0.85) brightness(0.92); transform: scale(1.05); }
+.pov-scene {
+  filter: blur(5px) saturate(0.85) brightness(0.92);
+  /* Head movement: the world shifts a little with the pointer and drifts as you breathe; the frame and display stay put. */
+  transform: translate(calc(var(--look-x, 0) * -18px), calc(var(--look-y, 0) * -12px)) scale(1.08);
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  animation: pov-sway 7s ease-in-out infinite alternate;
+}
+@keyframes pov-sway { from { translate: -4px 2px; } to { translate: 4px -3px; } }
+@media (prefers-reduced-motion: reduce) { .pov-scene { animation: none; transition: none; transform: scale(1.05); } }
+.pov-hint {
+  position: absolute; z-index: 4; left: 50%; bottom: 28px; translate: -50% 0;
+  font: 500 13px/1 'Instrument Sans', system-ui, sans-serif; color: rgba(230, 240, 232, 0.75);
+  background: rgba(0, 0, 0, 0.45); padding: 8px 14px; border-radius: 999px; pointer-events: none;
+  opacity: 0; transition: opacity 0.6s;
+}
+.pov.wearing .pov-hint { opacity: 1; animation: pov-hint-out 1s 5s forwards; }
+@keyframes pov-hint-out { to { opacity: 0; } }
 
 /* The display: green light added to the scene, crisp, a little glow, faint line structure. */
 .pov-hud {

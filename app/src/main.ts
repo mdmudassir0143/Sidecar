@@ -33,15 +33,23 @@ const holdEnd = () => {
   send('hold_end')
 }
 
+/** POSTs to the Sidecar server. Resolves to null on success, or the server's error message. */
+async function api(path: string, body: unknown = {}): Promise<string | null> {
+  try {
+    const r = await fetch(`${HTTP}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', ...(TOKEN ? { 'x-sidecar-token': TOKEN } : {}) }, body: JSON.stringify(body) })
+    return r.ok ? null : (((await r.json().catch(() => ({}))) as { error?: string }).error ?? `Server error ${r.status}`)
+  } catch {
+    return 'Could not reach the Sidecar server'
+  }
+}
+
 const ui = mountCompanion(document.getElementById('app')!, {
   hasGlasses: !!bridge,
   input: send,
   holdStart,
   holdEnd,
-  unlock: async word => {
-    const r = await fetch(`${HTTP}/tilt/unlock`, { method: 'POST', headers: { 'content-type': 'application/json', ...(TOKEN ? { 'x-sidecar-token': TOKEN } : {}) }, body: JSON.stringify({ confirm: word }) })
-    return r.ok ? null : ((await r.json()) as { error: string }).error
-  },
+  unlock: word => api('/tilt/unlock', { confirm: word }),
+  api,
 })
 
 const sock = connect(WS, {
@@ -74,7 +82,8 @@ if (bridge) {
 
 // Keyboard for desktop demos.
 const keys: Record<string, InputKind> = { Enter: 'tap', Backspace: 'double', ArrowUp: 'up', ArrowDown: 'down' }
-const typing = (e: KeyboardEvent) => e.target instanceof HTMLInputElement
+// Keys typed into the rule form, the unlock box or any field belong to that field, not the glasses.
+const typing = (e: KeyboardEvent) => e.target instanceof Element && !!e.target.closest('form, input, select, textarea')
 window.addEventListener('keydown', e => {
   if (e.repeat || typing(e)) return
   if (e.key === ' ') holdStart()
