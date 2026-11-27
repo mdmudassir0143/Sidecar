@@ -2,10 +2,12 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 
 export interface Config {
-  /** BYBIT_MODE=paper: in-memory account, live testnet prices, no keys. */
+  /** BYBIT_MODE=paper or EXCHANGE=paper: in-memory account, live testnet prices, no keys. */
   paper: boolean
-  bybitKey: string
-  bybitSecret: string
+  /** Which testnet orders go to: Binance spot (default) or Bybit linear perps. */
+  exchange: 'binance' | 'bybit'
+  apiKey: string
+  apiSecret: string
   telegramToken: string | null
   port: number
   /** Interface to listen on. Default 127.0.0.1: only this machine can reach the server. */
@@ -30,11 +32,14 @@ function required(env: NodeJS.ProcessEnv, name: string): string {
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv): Config {
-  const paper = env.BYBIT_MODE === 'paper'
+  const paper = env.BYBIT_MODE === 'paper' || env.EXCHANGE === 'paper'
+  const exchange = env.EXCHANGE === 'bybit' ? 'bybit' : 'binance'
+  const P = exchange === 'bybit' ? 'BYBIT' : 'BINANCE'
   return {
     paper,
-    bybitKey: paper ? '' : required(env, 'BYBIT_KEY'),
-    bybitSecret: paper ? '' : required(env, 'BYBIT_SECRET'),
+    exchange,
+    apiKey: paper ? '' : required(env, `${P}_KEY`),
+    apiSecret: paper ? '' : required(env, `${P}_SECRET`),
     telegramToken: env.TELEGRAM_BOT_TOKEN?.trim() || null,
     port: Number(env.PORT ?? 8787),
     host: env.HOST ?? '127.0.0.1',

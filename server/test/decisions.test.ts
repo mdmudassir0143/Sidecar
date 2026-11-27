@@ -18,7 +18,7 @@ function setup() {
   const gw = new FakeGateway()
   gw.positionsList = [pos('ETHUSDT', 0.5), pos('SOLUSDT', 4)]
   const store = new Store(':memory:')
-  const orders = new Orders({ gw, book: new PriceBook(), store, clock: () => Date.now(), config: loadConfig({ BYBIT_KEY: 'k', BYBIT_SECRET: 's' }), isLocked: () => false })
+  const orders = new Orders({ gw, book: new PriceBook(), store, clock: () => Date.now(), config: loadConfig({ BINANCE_KEY: 'k', BINANCE_SECRET: 's' }), isLocked: () => false })
   const decisions = new Decisions({ store, orders, clock: () => Date.now(), timeoutMs: 10_000 })
   return { gw, store, decisions }
 }

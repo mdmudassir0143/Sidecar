@@ -1,6 +1,6 @@
 # Sidecar
 
-**Your trading desk, when you leave it.** A hands-free trading desk for Even Realities G2 glasses. Before you step away, tell it what to do ("away 1 hour, close ETH below 3,100"). While you're out, every decision is one glance and one tap on the temple or the R1 ring, and orders are real orders on **Bybit testnet**.
+**Your trading desk, when you leave it.** A hands-free trading desk for Even Realities G2 glasses. Before you step away, tell it what to do ("away 1 hour, close ETH below 3,100"). While you're out, every decision is one glance and one tap on the temple or the R1 ring, and orders are real orders on **Binance Spot testnet** (Bybit testnet is supported too).
 
 Built for **Heads Up: Even Realities Hackathon** (TVM Ventures × Daos Hub), track **03 · Exchanges & Stocks**, also entered for **Best Telegram integration**.
 
@@ -12,7 +12,7 @@ Built for **Heads Up: Even Realities Hackathon** (TVM Ventures × Daos Hub), tra
 | | |
 |---|---|
 | **Desk** | One card per position: PnL, distance to stop or liquidation, away status. Swipe between positions. |
-| **Tap to act** | Tap a position for *Trim half · Close · Stop to break even*. A confirm card, then a 3-second window to cancel, then a real Bybit testnet order. |
+| **Tap to act** | Tap a position for *Trim half · Close · Stop to break even*. A confirm card, then a 3-second window to cancel, then a real Binance testnet order. |
 | **Voice** | Hold the temple or ring and speak. Transcribed **locally** by whisper.cpp; a fixed grammar turns it into an order. A local Llama model only *drafts* unusual phrasing, and a draft still needs your tap. |
 | **Away rules** | "Away 1 hour, close ETH below 3,100, take half on SOL at 190". Tap once to arm. Rules run on the server, so they keep working when the glasses app is closed. When one fires, the lens and Telegram both ask; no answer in 10 s and it does what you said. |
 | **Tilt Breaker** | Fast, loud, heated speech ("come on, double it!") and revenge-sized orders raise a tilt score. At 70, new positions pause for 10 minutes. Reducing and closing still work. |
@@ -26,7 +26,8 @@ Built for **Heads Up: Even Realities Hackathon** (TVM Ventures × Daos Hub), tra
 - Every order has a 3-second grace window; reduce-only orders are re-checked against the live position before sending (a position closed meanwhile sends nothing).
 - Opening orders: max $5,000 notional, max 3 per minute, blocked during a tilt lock. Reducing is never blocked.
 - The LLM may not draft handoffs or flatten, and a draft may only use a coin and numbers you actually said.
-- Bybit testnet only (`testnet: true` everywhere). API keys live in `server/.env` and never reach the glasses or phone app.
+- Testnet only: Binance Spot testnet (`testnet.binance.vision`) by default, Bybit testnet with `EXCHANGE=bybit`. API keys live in `server/.env` and never reach the glasses or phone app.
+- On Binance spot, your coin balances on the watched pairs are the positions: close and trim sell the coin. Spot has no shorts or stop-loss orders, and Sidecar says so instead of pretending.
 
 ## Run it
 
@@ -34,7 +35,7 @@ Requirements: macOS or Linux, Node 22, [whisper.cpp](https://github.com/ggergano
 
 ```bash
 npm install
-cp server/.env.example server/.env   # add your Bybit TESTNET key (read + trade, derivatives)
+cp server/.env.example server/.env   # paste your Binance Spot TESTNET key and secret (testnet.binance.vision)
                                      # optional: TELEGRAM_BOT_TOKEN from @BotFather, then send /start to the bot
 
 npm run dev:server    # Sidecar server on http://localhost:8787
@@ -42,7 +43,7 @@ npm run dev:app       # app on http://localhost:5173
 npm run simulate      # Even Hub simulator (uses your Mac's mic for push-to-talk)
 ```
 
-No keys yet? `BYBIT_MODE=paper npm run dev:server` keeps a pretend account in memory with live testnet prices.
+No keys yet? `EXCHANGE=paper npm run dev:server` keeps a pretend account in memory with live testnet prices.
 
 The server listens on `127.0.0.1` only and accepts the Sidecar app's origin. To reach it from another device (real glasses over the LAN), set `HOST=0.0.0.0` **and** `SIDECAR_TOKEN=<secret>` in `server/.env`, and give the app the same value as `VITE_SIDECAR_TOKEN` (plus `VITE_SERVER=ws://<mac-ip>:8787/ws`).
 
@@ -70,7 +71,7 @@ Package for Even Hub: `npx evenhub login`, then `npm run pack -w app`.
 
 ```
 G2 + R1 ──BLE── Even app WebView (app/) ──WebSocket── server/ (Node 22, your Mac)
-                 lens renderer, inputs,                ├─ Bybit v5 testnet (REST + ticker WS)
+                 lens renderer, inputs,                ├─ Binance Spot testnet (REST + ticker WS), or Bybit v5 testnet
                  mic PCM, phone companion              ├─ rules engine + decision queue (runs 24/7)
                                                        ├─ whisper.cpp + grammar + Ollama drafts
                                                        ├─ tilt score

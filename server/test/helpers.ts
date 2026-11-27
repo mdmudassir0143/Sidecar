@@ -34,7 +34,7 @@ export function rig() {
   const gw = new FakeGateway()
   const book = new PriceBook()
   const store = new Store(':memory:')
-  const config = loadConfig({ BYBIT_KEY: 'k', BYBIT_SECRET: 's' })
+  const config = loadConfig({ BINANCE_KEY: 'k', BINANCE_SECRET: 's' })
   const clock = () => Date.now()
   const orders = new Orders({ gw, book, store, clock, config, isLocked: () => false })
   const session = new Session({ gw, book, store, clock, orders })

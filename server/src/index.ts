@@ -5,6 +5,7 @@ import { loadConfig } from './config'
 import { Store } from './store'
 import { buildHttp } from './http'
 import { LiveGateway } from './bybit/live'
+import { BinanceSpot } from './binance/spot'
 import { ensureOneWay, type BybitGateway } from './bybit/gateway'
 import { FakeGateway } from './bybit/fake'
 import { PriceBook, startFeed } from './market'
@@ -25,7 +26,9 @@ import { Tilt, wireTilt, tiltRoutes } from './tilt'
 const config = loadConfig(process.env)
 const store = new Store(config.dbPath)
 const clock = () => Date.now()
-const live = new LiveGateway(config.bybitKey, config.bybitSecret)
+const live: BybitGateway = config.exchange === 'bybit'
+  ? new LiveGateway(config.apiKey, config.apiSecret)
+  : new BinanceSpot({ key: config.apiKey, secret: config.apiSecret, symbols: config.symbols })
 let gw: BybitGateway = live
 if (config.paper) {
   // Paper mode: pretend account in memory, real public testnet prices.
@@ -47,7 +50,7 @@ if (config.paper) {
   gw = fake
   console.log('PAPER MODE: orders are simulated in memory, prices are live Bybit testnet')
 } else {
-  await ensureOneWay(gw)
+  if (config.exchange === 'bybit') await ensureOneWay(gw)
 }
 
 const book = new PriceBook()
@@ -86,4 +89,5 @@ wireTilt(session, tilt, orders)
 
 const app = await buildHttp({ config, onClient: c => session.attach(c), routes: a => tiltRoutes(a, tilt, () => session.pushMirror()) })
 await app.listen({ port: config.port, host: config.host })
-console.log(`Sidecar server on http://localhost:${config.port} (${config.paper ? 'paper' : 'Bybit testnet'})`)
+const venue = config.exchange === 'bybit' ? 'Bybit testnet' : 'Binance spot testnet'
+console.log(`Sidecar server on http://localhost:${config.port} (${config.paper ? `paper, prices from ${venue}` : venue})`)

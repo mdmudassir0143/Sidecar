@@ -12,7 +12,7 @@ function setup(opts: { locked?: boolean } = {}) {
   const gw = new FakeGateway()
   const book = new PriceBook()
   const store = new Store(':memory:')
-  const config = loadConfig({ BYBIT_KEY: 'k', BYBIT_SECRET: 's' })
+  const config = loadConfig({ BINANCE_KEY: 'k', BINANCE_SECRET: 's' })
   let locked = opts.locked ?? false
   const orders = new Orders({ gw, book, store, clock: () => Date.now(), config, isLocked: () => locked })
   book.update('ETHUSDT', 3200, 3200, Date.now())

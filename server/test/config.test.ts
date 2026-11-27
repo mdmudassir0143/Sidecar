@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { loadConfig } from '../src/config'
 
-const base = { BYBIT_KEY: 'k', BYBIT_SECRET: 's' }
+const base = { BINANCE_KEY: 'k', BINANCE_SECRET: 's' }
 
 describe('loadConfig', () => {
-  it('names the missing variable', () => {
-    expect(() => loadConfig({ BYBIT_SECRET: 's' })).toThrow(/BYBIT_KEY/)
+  it('defaults to Binance and names the missing key', () => {
+    expect(() => loadConfig({ BINANCE_SECRET: 's' })).toThrow(/BINANCE_KEY/)
+    expect(loadConfig(base).exchange).toBe('binance')
+  })
+  it('still runs Bybit when asked', () => {
+    expect(() => loadConfig({ EXCHANGE: 'bybit', BYBIT_SECRET: 's' })).toThrow(/BYBIT_KEY/)
+    const c = loadConfig({ EXCHANGE: 'bybit', BYBIT_KEY: 'k', BYBIT_SECRET: 's' })
+    expect(c.exchange).toBe('bybit')
+    expect(c.apiKey).toBe('k')
   })
   it('applies defaults', () => {
     const c = loadConfig(base)
@@ -22,6 +29,6 @@ describe('loadConfig', () => {
   it('does not need keys in paper mode', () => {
     const c = loadConfig({ BYBIT_MODE: 'paper' })
     expect(c.paper).toBe(true)
-    expect(c.bybitKey).toBe('')
+    expect(c.apiKey).toBe('')
   })
 })
