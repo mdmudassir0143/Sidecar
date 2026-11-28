@@ -123,8 +123,17 @@ p { margin: 0; }
 @media (max-width: 900px) {
   .hero { height: 240vh; }
   .hero__inner { grid-template-columns: 1fr; align-content: center; }
-  .glasses { order: -1; transform: scale(calc(1 + var(--p) * 0.15)); }
+  .glasses { transform: scale(calc(1 + var(--p) * 0.15)); }
   .hero__copy { transform: none; opacity: 1; }
+}
+/* Phones: the headline first, the glasses right under it, then the lead and buttons. */
+@media (max-width: 600px) {
+  .hero__copy { display: contents; }
+  .hero__inner { gap: 20px; }
+  .hero__title { order: 0; }
+  .glasses { order: 1; }
+  .hero__lead { order: 2; margin-top: 0; }
+  .hero__actions { order: 3; margin-top: 4px; }
 }
 
 /* THE IDEA: the wearer's view, full screen. It grows from a card by scaling, so nothing inside is ever cropped. */
