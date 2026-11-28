@@ -16,11 +16,19 @@ Rules you set before you step away, a yes or no in both lenses when one fires, a
 [![Node 22](https://img.shields.io/badge/Node-22-5fa04e?style=flat-square&logo=nodedotjs&logoColor=white)](#run-it)
 [![Tests](https://img.shields.io/badge/tests-332%20passing-2f7d43?style=flat-square)](#how-its-built)
 
-**[Landing page](#run-it)** · **[Desk](#the-desk)** · **[Voice commands](#voice-commands)** · **[Setup](#run-it)** · **[Real G2](#real-g2-glasses)**
+**[Demo video](https://youtu.be/kIt5eIS_ILY)** · **[Landing page](#run-it)** · **[Desk](#the-desk)** · **[Voice commands](#voice-commands)** · **[Setup](#run-it)** · **[Real G2](#real-g2-glasses)**
 
 <br>
 
 <img src="docs/media/landing.jpg" width="900" alt="Sidecar landing page: the G2 glasses with a price in the left lens and holdings in the right">
+
+<br><br>
+
+### ▶ Watch the demo
+
+<a href="https://youtu.be/kIt5eIS_ILY"><img src="https://img.youtube.com/vi/kIt5eIS_ILY/maxresdefault.jpg" width="720" alt="Sidecar demo video on YouTube"></a>
+
+<sub>4 minutes: voice orders, price alerts, an away rule firing, and the safety rails.</sub>
 
 </div>
 

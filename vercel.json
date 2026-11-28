@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npm install",
+  "buildCommand": "npm run build -w app && mv app/dist/index.html app/dist/desk.html && cp app/dist/story.html app/dist/index.html",
+  "outputDirectory": "app/dist",
+  "redirects": [
+    { "source": "/desk.html", "destination": "https://github.com/mdmudassir0143/Sidecar", "permanent": false },
+    { "source": "/desk", "destination": "https://github.com/mdmudassir0143/Sidecar", "permanent": false }
+  ]
+}
